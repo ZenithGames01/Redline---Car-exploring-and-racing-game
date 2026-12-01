@@ -1,0 +1,246 @@
+extends CanvasLayer
+
+const GRAPH := preload("res://ui/telemetry_graph.gd")
+const WHEEL_NAMES := ["FL", "FR", "RL", "RR"]
+const CREAM := Color("#f4eee7")
+const MUTED := Color("#bac5d3")
+const ACCENT := Color("#ff806a")
+
+@export var car: RedlineCar
+@export var camera: Camera3D
+
+var _root: Control
+var _speed: Label
+var _gear: Label
+var _info: Label
+var _brake_hint: Label
+var _debug: PanelContainer
+var _tires: Label
+var _graph: Control
+var _rpm: ProgressBar
+var _pause: CenterContainer
+var _resume: Button
+var _sample_timer := 0.0
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_root = Control.new()
+	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
+	_build_header()
+	_build_gauges()
+	_build_debug()
+	_build_pause()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause"):
+		_set_paused.call_deferred(not get_tree().paused)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("telemetry") and not get_tree().paused:
+		_debug.visible = not _debug.visible
+		get_viewport().set_input_as_handled()
+
+
+func _process(delta: float) -> void:
+	if get_tree().paused:
+		return
+
+	var kph := absf(car.speed) * 3.6
+	_speed.text = "%03d" % roundi(kph)
+	_gear.text = "R" if car.gear < 0 else str(car.gear)
+	_rpm.value = car.rpm
+	_info.text = "%s  /  %s\nDamage %d%%   •   Boost %d kPa" % [
+		camera.CAMERA_NAMES[camera.mode],
+		_sector(), roundi(car.damage * 100.0), roundi(car.boost * 100.0),
+	]
+	_brake_hint.visible = (
+		car.braking_line_enabled and absf(car.position.x) < 12.0
+		and car.position.z < -2180.0 and kph > 85.0
+	)
+
+	_sample_timer += delta
+	if _sample_timer >= 0.05:
+		_sample_timer = 0.0
+		_graph.sample(kph, car.rpm)
+		if _debug.visible:
+			_refresh_telemetry()
+
+
+func _sector() -> String:
+	var position := car.position
+	if position.x < -23.0 and absf(position.z + 130.0) < 61.0:
+		return "Banked turn"
+	if position.x > 60.0 and position.z < -150.0:
+		return "Surface road"
+	if position.x > 23.0:
+		return "Handling pad"
+	return "Acceleration lane"
+
+
+func _build_header() -> void:
+	var title := _box_at(Control.PRESET_TOP_LEFT, Vector2(22, 22), Vector2(240, 84))
+	title.add_child(_label("REDLINE", 33, ACCENT))
+	title.add_child(_label("TEST TRACK  /  IGNITION", 16, CREAM))
+	_brake_hint = _label("BRAKE  ·  END OF STRAIGHT", 23, ACCENT)
+	_brake_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_brake_hint.position += Vector2(-155, 24)
+	_root.add_child(_brake_hint)
+
+
+func _build_gauges() -> void:
+	var content := _box_at(Control.PRESET_BOTTOM_RIGHT, Vector2(-363, -181), Vector2(341, 159))
+	var numbers := HBoxContainer.new()
+	numbers.add_theme_constant_override("separation", 13)
+	content.add_child(numbers)
+	_gear = _label("1", 56, ACCENT)
+	_gear.custom_minimum_size.x = 54
+	numbers.add_child(_gear)
+	_speed = _label("000", 56, CREAM)
+	numbers.add_child(_speed)
+	numbers.add_child(_label("KM/H", 15, MUTED))
+	_rpm = ProgressBar.new()
+	_rpm.show_percentage = false
+	_rpm.min_value = 0.0
+	_rpm.max_value = RedlineCar.RPM_LIMIT
+	_rpm.custom_minimum_size.y = 7.0
+	_rpm.add_theme_stylebox_override("fill", _panel(ACCENT, 3))
+	_rpm.add_theme_stylebox_override("background", _panel(Color("#354353"), 3))
+	content.add_child(_rpm)
+	_info = _label("", 14, MUTED)
+	content.add_child(_info)
+
+	var hints := _box_at(Control.PRESET_BOTTOM_LEFT, Vector2(22, -98), Vector2(508, 76))
+	hints.add_child(_label("WASD DRIVE   R REVERSE   C CAMERA   T RESET", 15, CREAM))
+	hints.add_child(_label("F2 TELEMETRY   ESC OPTIONS  •  GAMEPAD SUPPORTED", 14, MUTED))
+
+
+func _build_debug() -> void:
+	_debug = PanelContainer.new()
+	_debug.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_debug.position += Vector2(-442, 22)
+	_debug.custom_minimum_size = Vector2(420, 0)
+	_debug.add_theme_stylebox_override("panel", _panel(Color("#16202de8"), 10, 14))
+	_root.add_child(_debug)
+	var body := VBoxContainer.new()
+	_debug.add_child(body)
+	body.add_child(_label("TIRE TELEMETRY", 22, CREAM))
+	_tires = _label("", 14, MUTED)
+	body.add_child(_tires)
+	body.add_child(_label("SPEED  /  ENGINE RPM    •    LAST 8 SECONDS", 13, CREAM))
+	_graph = GRAPH.new()
+	_graph.custom_minimum_size.y = 66.0
+	body.add_child(_graph)
+	_debug.hide()
+
+
+func _refresh_telemetry() -> void:
+	var rows := PackedStringArray(["%d RPM   |   %d FPS" % [car.rpm, Engine.get_frames_per_second()]])
+	for index in range(car.wheels.size()):
+		var wheel := car.wheels[index]
+		rows.append("%s %s  ∠%+.1f°  %+.2f κ  %.1f kN" % [
+			WHEEL_NAMES[index], wheel.surface.replace("_", " "),
+			rad_to_deg(wheel.slip_angle), wheel.slip_ratio, wheel.load / 1000.0,
+		])
+		rows.append("     %d °C  /  μ %.2f  /  %+.0f mm travel" % [
+			wheel.temperature, wheel.grip, wheel.travel * 1000.0,
+		])
+	_tires.text = "\n".join(rows)
+
+
+func _build_pause() -> void:
+	_pause = CenterContainer.new()
+	_pause.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(_pause)
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size.x = 500
+	panel.add_theme_stylebox_override("panel", _panel(Color("#151c27fa"), 12, 22))
+	_pause.add_child(panel)
+	var options := VBoxContainer.new()
+	options.add_theme_constant_override("separation", 10)
+	panel.add_child(options)
+	options.add_child(_label("TEST TRACK OPTIONS", 26, CREAM))
+	_resume = _button(options, "Resume", func() -> void: _set_paused.call_deferred(false))
+	var gear_mode := OptionButton.new()
+	for label in ["Automatic", "Sequential  Q/E • LB/RB", "Manual  X • □/X clutch"]:
+		gear_mode.add_item(label)
+	gear_mode.item_selected.connect(func(index: int) -> void: car.gearbox = index)
+	options.add_child(gear_mode)
+	_add_assist(options, "Anti-lock brakes", car.abs_enabled, "abs_enabled")
+	_add_assist(options, "Traction control", car.traction_enabled, "traction_enabled")
+	_add_assist(options, "Stability control", car.stability_enabled, "stability_enabled")
+	_add_assist(options, "Steering assist", car.steering_assist, "steering_assist")
+	_add_assist(options, "Braking line", car.braking_line_enabled, "braking_line_enabled")
+	_add_assist(options, "Light damage", car.damage_enabled, "damage_enabled")
+	options.add_child(_label("Driving realism   Arcade → Simulation", 16, MUTED))
+	var realism := HSlider.new()
+	realism.max_value = 1.0
+	realism.step = 0.05
+	realism.value = car.realism
+	realism.value_changed.connect(func(value: float) -> void: car.realism = value)
+	options.add_child(realism)
+	_button(options, "Return to title", _return_to_title)
+	_pause.hide()
+
+
+func _return_to_title() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://scenes/foundation.tscn")
+
+
+func _set_paused(paused: bool) -> void:
+	get_tree().paused = paused
+	_pause.visible = paused
+	if paused:
+		_resume.grab_focus()
+
+
+func _add_assist(parent: VBoxContainer, text: String, enabled: bool, property: StringName) -> void:
+	var toggle := CheckButton.new()
+	toggle.text = text
+	toggle.button_pressed = enabled
+	toggle.toggled.connect(func(value: bool) -> void: car.set(property, value))
+	parent.add_child(toggle)
+
+
+func _button(parent: VBoxContainer, text: String, on_pressed: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.custom_minimum_size.y = 32
+	button.pressed.connect(on_pressed)
+	parent.add_child(button)
+	return button
+
+
+func _box_at(preset: int, offset: Vector2, box_size: Vector2) -> VBoxContainer:
+	var panel := PanelContainer.new()
+	_root.add_child(panel)
+	panel.set_anchors_and_offsets_preset(preset)
+	panel.position += offset
+	panel.custom_minimum_size = box_size
+	panel.add_theme_stylebox_override("panel", _panel(Color("#18202ee5"), 8, 12))
+	var body := VBoxContainer.new()
+	panel.add_child(body)
+	return body
+
+
+func _label(text: String, font_size: int, color: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_font_size_override("font_size", font_size)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return label
+
+
+func _panel(color: Color, radius: int, margin: int = 0) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = color
+	box.set_corner_radius_all(radius)
+	box.content_margin_left = margin
+	box.content_margin_right = margin
+	box.content_margin_top = margin
+	box.content_margin_bottom = margin
+	return box

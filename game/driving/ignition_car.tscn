@@ -1,0 +1,30 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://driving/redline_car.gd" id="1"]
+[ext_resource type="Script" path="res://driving/car_visual.gd" id="2"]
+
+[sub_resource type="BoxShape3D" id="Chassis"]
+size = Vector3(1.83, 0.62, 4.18)
+
+[node name="Ignition" type="RigidBody3D"]
+collision_layer = 2
+collision_mask = 1
+mass = 1240.0
+center_of_mass_mode = 1
+center_of_mass = Vector3(0, -0.23, 0)
+can_sleep = false
+linear_damp_mode = 1
+linear_damp = 0.0
+angular_damp_mode = 1
+angular_damp = 0.25
+continuous_cd = true
+max_contacts_reported = 4
+contact_monitor = true
+script = ExtResource("1")
+
+[node name="Chassis" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.06, 0)
+shape = SubResource("Chassis")
+
+[node name="Visual" type="Node3D" parent="."]
+script = ExtResource("2")

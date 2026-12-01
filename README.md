@@ -16,6 +16,24 @@ godot --path game --editor
 
 Press **F6** to run the open scene or **F5** to run the project. You can also run the main scene directly with `godot --path game`. On Windows, import `game/project.godot` through the Godot project manager.
 
+## Drive the Test Track
+
+Select **Drive the Test Track** on the title screen. The acceleration lane, skidpad and slalom, banked turn, jump, and surface road are marked with trackside signs.
+
+| Action | Keyboard | Gamepad |
+| --- | --- | --- |
+| Throttle, brake | W / S or ↑ / ↓ | Right / left trigger |
+| Steer | A / D or ← / → | Left stick |
+| Reverse | R | B / Circle |
+| Shift down, up | Q / E | Left / right shoulder |
+| Clutch in manual | X | X / Square |
+| Change camera | C | Y / Triangle |
+| Reset on grid | T | Left stick click |
+| Tire telemetry | F2 | Back / View |
+| Pause and driving assists | Esc | Start / Menu |
+
+The car starts with automatic shifting. In the pause menu, select automatic, sequential, or manual gears, change the driving realism slider, and enable or disable the assists.
+
 ## Verify a change
 
 On Linux, from the checkout root:

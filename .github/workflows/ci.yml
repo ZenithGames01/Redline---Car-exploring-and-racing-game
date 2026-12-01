@@ -51,8 +51,11 @@ jobs:
           test -s build/linux/redline.x86_64
           test -s build/windows/redline.exe
           build/linux/redline.x86_64 --headless --quit-after 5
-          (cd build/linux && zip ../redline-linux-x86_64.zip redline.x86_64)
-          (cd build/windows && zip ../redline-windows-x86_64.zip redline.exe)
+          for platform in linux windows; do
+            cp LICENSE README.md docs/CREDITS.md "build/$platform/"
+          done
+          (cd build/linux && zip ../redline-linux-x86_64.zip redline.x86_64 LICENSE README.md CREDITS.md)
+          (cd build/windows && zip ../redline-windows-x86_64.zip redline.exe LICENSE README.md CREDITS.md)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: redline-${{ github.ref_name }}-desktop
