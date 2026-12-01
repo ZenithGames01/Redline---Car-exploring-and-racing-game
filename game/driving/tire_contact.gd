@@ -1,7 +1,6 @@
 class_name TireContact
 extends RefCounted
 
-const INERTIA := 2.8
 const REFERENCE_LOAD := 3020.0
 
 var mount: Vector3
@@ -54,8 +53,8 @@ func step(
 	state: PhysicsDirectBodyState3D, car: RedlineCar, drive_torque: float, brake_torque: float
 ) -> void:
 	var dt := state.step
-	spin += drive_torque / INERTIA * dt
-	spin = move_toward(spin, 0.0, brake_torque / INERTIA * dt)
+	spin += drive_torque / car.wheel_inertia * dt
+	spin = move_toward(spin, 0.0, brake_torque / car.wheel_inertia * dt)
 	if touching and load > 0.0:
 		_apply_contact(state, car)
 	else:
@@ -86,7 +85,12 @@ func _apply_contact(state: PhysicsDirectBodyState3D, car: RedlineCar) -> void:
 
 	var load_factor := pow(maxf(0.25, load / REFERENCE_LOAD), -0.11)
 	var thermal := 1.0 - clampf(absf(temperature - 65.0) / 520.0, 0.0, 0.2)
-	grip = car.base_grip * TrackSurface.GRIP[surface] * load_factor * thermal
+	var multiplier: float = TrackSurface.GRIP[surface]
+	if surface in ["gravel", "dirt", "mud", "sand"]:
+		multiplier += car.rough_grip
+	elif surface in ["snow", "ice"]:
+		multiplier += car.loose_grip
+	grip = car.base_grip * multiplier * load_factor * thermal
 	grip *= (1.0 - wear * 0.25) * car.weather_grip
 
 	var max_force := grip * load
@@ -94,9 +98,9 @@ func _apply_contact(state: PhysicsDirectBodyState3D, car: RedlineCar) -> void:
 	var demand := Vector2(slip_ratio / 0.13, (-slip_angle + camber_thrust) / 0.12)
 	var brush := demand / sqrt(1.0 + demand.length_squared()) * max_force
 	# A force beyond this limit would reverse wheel slip in a single step.
-	var spin_limit := absf(slip_speed) * INERTIA / (car.tire_radius ** 2 * state.step)
+	var spin_limit := absf(slip_speed) * car.wheel_inertia / (car.tire_radius ** 2 * state.step)
 	var force_long := clampf(brush.x, -spin_limit, spin_limit)
-	spin -= force_long * car.tire_radius / INERTIA * state.step
+	spin -= force_long * car.tire_radius / car.wheel_inertia * state.step
 	var rolling: float = clampf(longitudinal * 1.8, -1.0, 1.0) * TrackSurface.DRAG[surface] * load
 	var force := normal * load + forward * (force_long - rolling) + right * brush.y
 	state.apply_force(force, point - state.transform.origin)

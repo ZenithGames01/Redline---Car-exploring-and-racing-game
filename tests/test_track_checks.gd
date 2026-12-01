@@ -1,6 +1,5 @@
 extends SceneTree
 
-const TEST_TRACK := preload("res://world/test_track.tscn")
 const HZ := 120
 
 var _track: Node3D
@@ -13,7 +12,8 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	_track = TEST_TRACK.instantiate()
+	var track_scene := load("res://world/test_track.tscn") as PackedScene
+	_track = track_scene.instantiate()
 	root.add_child(_track)
 	_car = _track.car
 	await _practice_menu()

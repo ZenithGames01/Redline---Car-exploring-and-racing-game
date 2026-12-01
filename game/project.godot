@@ -7,6 +7,10 @@ config/name="REDLINE"
 run/main_scene="res://scenes/foundation.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
+[autoload]
+
+GarageState="*res://garage/garage_state.gd"
+
 [display]
 
 window/size/viewport_width=1280

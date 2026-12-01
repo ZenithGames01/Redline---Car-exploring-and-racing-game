@@ -5,7 +5,7 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
-    branches: [main]
+    branches: [main, feature/driving-core]
 
 permissions:
   contents: read
@@ -56,7 +56,10 @@ jobs:
           build/linux/redline.x86_64 --headless --verbose --quit-after 60 -- --test-track 2>&1 |
             tee build/linux-smoke.log
           grep -F 'REDLINE Test Track ready' build/linux-smoke.log
-          if grep -E 'SCRIPT ERROR:|^ERROR:' build/linux-smoke.log; then exit 1; fi
+          build/linux/redline.x86_64 --headless --verbose --quit-after 30 -- --garage 2>&1 |
+            tee build/garage-smoke.log
+          grep -F 'REDLINE Garage ready' build/garage-smoke.log
+          if grep -E 'SCRIPT ERROR:|^ERROR:' build/{linux,garage}-smoke.log; then exit 1; fi
           for platform in linux windows; do
             cp LICENSE README.md docs/CREDITS.md "build/$platform/"
           done

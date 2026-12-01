@@ -11,6 +11,7 @@ const ACCENT := Color("#ff806a")
 
 var _root: Control
 var _speed: Label
+var _car_name: Label
 var _gear: Label
 var _info: Label
 var _brake_hint: Label
@@ -66,7 +67,7 @@ func _process(delta: float) -> void:
 	_sample_timer += delta
 	if _sample_timer >= 0.05:
 		_sample_timer = 0.0
-		_graph.sample(kph, car.rpm)
+		_graph.sample(kph, car.rpm, car.rpm_limit)
 		if _debug.visible:
 			_refresh_telemetry()
 
@@ -74,11 +75,17 @@ func _process(delta: float) -> void:
 func _build_header() -> void:
 	var title := _box_at(Control.PRESET_TOP_LEFT, Vector2(22, 22), Vector2(240, 84))
 	title.add_child(_label("REDLINE", 33, ACCENT))
-	title.add_child(_label("TEST TRACK  /  IGNITION", 16, CREAM))
+	_car_name = _label("TEST TRACK  /  IGNITION", 16, CREAM)
+	title.add_child(_car_name)
 	_brake_hint = _label("BRAKE  ·  END OF STRAIGHT", 23, ACCENT)
 	_brake_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_brake_hint.position += Vector2(-155, 24)
 	_root.add_child(_brake_hint)
+
+
+func update_car_name(name: String) -> void:
+	_car_name.text = "TEST TRACK  /  " + name.to_upper()
+	_rpm.max_value = car.rpm_limit
 
 
 func _build_gauges() -> void:
@@ -188,6 +195,7 @@ func _build_pause() -> void:
 	realism.value = car.realism
 	realism.value_changed.connect(func(value: float) -> void: car.realism = value)
 	options.add_child(realism)
+	_button(options, "Garage / Part Lab", _return_to_garage)
 	_button(options, "Return to title", _return_to_title)
 	_pause.hide()
 
@@ -201,6 +209,11 @@ func _set_rumble(enabled: bool) -> void:
 	get_parent().rumble_enabled = enabled
 	if not enabled:
 		get_parent().stop_rumble()
+
+
+func _return_to_garage() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://garage/garage.tscn")
 
 
 func _return_to_title() -> void:

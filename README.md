@@ -37,6 +37,12 @@ The car starts with automatic shifting. Press **Esc** or **Start** to choose a p
 
 Run `godot --path game -- --test-track` to start directly on the track. The same `-- --test-track` option works with the exported game. Physical steering-wheel force feedback has an [experimental Linux adapter](docs/WHEEL_FEEDBACK.md).
 
+## Build a car
+
+Open **Garage / Part Lab** from the title or pause menu. Choose Ignition, Morrow Finch, or Vela Rook, pick a part slot, and select an upgrade. Press **Apply selected part** to fit it. The garage lists any required parts. Installs are free in Part Lab.
+
+Compare the dyno curves and performance index with the factory values as you adjust tuning. **Drive this build** sends the selected setup to the Test Track in Third Person. Each car's setup is stored in `user://garage.json`. Use `-- --garage` to open the garage directly.
+
 ## Verify a change
 
 On Linux, from the checkout root:

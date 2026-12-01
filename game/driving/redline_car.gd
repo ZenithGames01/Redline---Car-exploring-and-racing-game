@@ -49,6 +49,16 @@ const TORQUE_CURVE := [
 @export var braking_line_enabled := true
 @export var damage_enabled := true
 
+var rpm_limit := RPM_LIMIT
+var torque_scale := 1.0
+var gear_scale := 1.0
+var diff_stiffness := 9.0
+var brake_force := 3700.0
+var wheel_inertia := 2.8
+var rough_grip := 0.0
+var loose_grip := 0.0
+var aero_balance := 0.0
+
 var wheels: Array[TireContact] = [
 	TireContact.new(Vector3(-0.82, -0.03, -1.25), true, true),
 	TireContact.new(Vector3(0.82, -0.03, -1.25), true, false),
@@ -68,6 +78,39 @@ var _shift_delay := 0.0
 var _clutch := 0.0
 var _reset_pending := false
 var _reset_pose := Transform3D.IDENTITY
+
+
+func apply_build(stats: Dictionary) -> void:
+	mass = stats["mass"]
+	base_grip = stats["grip"]
+	rough_grip = stats["rough_grip"]
+	loose_grip = stats["loose_grip"]
+	brake_force = stats["brake_force"]
+	brake_bias = stats["brake_bias"]
+	aero_drag = stats["aero_drag"]
+	aero_downforce = stats["aero_downforce"]
+	aero_balance = stats["aero_balance"]
+	torque_scale = stats["torque_scale"]
+	rpm_limit = stats["rpm_limit"]
+	final_drive = stats["final_drive"]
+	gear_scale = stats["gear_scale"]
+	diff_stiffness = stats["diff_stiffness"]
+	wheel_inertia = stats["wheel_inertia"]
+	ride_height = stats["ride_height"]
+	spring_rate = stats["spring_rate"]
+	bump_damping = stats["bump_damping"]
+	rebound_damping = stats["rebound_damping"]
+	anti_roll_rate = stats["anti_roll_rate"]
+	camber = stats["camber"]
+	toe = stats["toe"]
+	drive_layout = {"rear": Layout.REAR, "front": Layout.FRONT, "all": Layout.ALL}[stats["layout"]]
+	induction = induction_type(stats["induction"])
+	$Visual.apply_build(stats)
+
+
+static func induction_type(kind: String) -> Induction:
+	return {"natural": Induction.NATURAL, "turbo": Induction.TURBO,
+		"supercharger": Induction.SUPERCHARGER}[kind]
 
 
 func reset_at(pose: Transform3D) -> void:
@@ -126,9 +169,9 @@ func _update_drivetrain(dt: float) -> void:
 	var slip_rpm := lerpf(RPM_IDLE, 2800.0, gas)
 	var target := maxf(shaft_rpm, slip_rpm)
 	if gearbox == Gearbox.MANUAL:
-		var free_rpm := lerpf(RPM_IDLE, RPM_LIMIT - 250.0, gas)
+		var free_rpm := lerpf(RPM_IDLE, rpm_limit - 250.0, gas)
 		target = lerpf(target, free_rpm, controls.clutch)
-	rpm = lerpf(rpm, clampf(target, RPM_IDLE, RPM_LIMIT + 350.0), minf(1.0, 13.0 * dt))
+	rpm = lerpf(rpm, clampf(target, RPM_IDLE, rpm_limit + 350.0), minf(1.0, 13.0 * dt))
 	var engagement := clampf(0.48 + absf(speed) * 0.16, 0.0, 1.0)
 	if gearbox == Gearbox.MANUAL:
 		engagement *= 1.0 - controls.clutch
@@ -136,10 +179,10 @@ func _update_drivetrain(dt: float) -> void:
 
 	match induction:
 		Induction.TURBO:
-			var pressure := smoothstep(1600.0, 5300.0, rpm) * gas * 0.50
+			var pressure := boost_target(rpm, rpm_limit, induction) * gas
 			boost = move_toward(boost, pressure, dt * (0.85 if pressure > boost else 2.5))
 		Induction.SUPERCHARGER:
-			boost = (0.20 + rpm / RPM_LIMIT * 0.14) * gas
+			boost = boost_target(rpm, rpm_limit, induction) * gas
 		_:
 			boost = 0.0
 
@@ -147,7 +190,7 @@ func _update_drivetrain(dt: float) -> void:
 func _select_forward_gear(shaft_rpm: float) -> void:
 	var next := gear
 	if gearbox == Gearbox.AUTOMATIC:
-		if shaft_rpm > 6800.0 and gear < RATIOS.size():
+		if shaft_rpm > rpm_limit - 500.0 and gear < RATIOS.size():
 			next += 1
 		elif shaft_rpm < 2700.0 and gear > 1:
 			next -= 1
@@ -159,7 +202,7 @@ func _select_forward_gear(shaft_rpm: float) -> void:
 
 
 func _ratio() -> float:
-	return -3.15 if gear < 0 else RATIOS[gear - 1]
+	return -3.15 if gear < 0 else RATIOS[gear - 1] * gear_scale
 
 
 func _driven_spin() -> float:
@@ -172,14 +215,28 @@ func _driven_spin() -> float:
 	return rear
 
 
+static func boost_target(engine_rpm: float, cap: float, kind: Induction) -> float:
+	match kind:
+		Induction.TURBO:
+			return smoothstep(1600.0, 5300.0, engine_rpm) * 0.50
+		Induction.SUPERCHARGER:
+			return 0.20 + engine_rpm / cap * 0.14
+	return 0.0
+
+
 func engine_torque(engine_rpm: float) -> float:
-	if engine_rpm >= RPM_LIMIT:
+	return sample_torque(engine_rpm, rpm_limit, torque_scale)
+
+
+static func sample_torque(engine_rpm: float, cap: float, scale_factor: float) -> float:
+	if engine_rpm >= cap:
 		return 0.0
+	var curve_rpm := remap(engine_rpm, RPM_IDLE, cap, RPM_IDLE, RPM_LIMIT)
 	for index in range(1, TORQUE_CURVE.size()):
 		var upper: Vector2 = TORQUE_CURVE[index]
-		if engine_rpm <= upper.x:
+		if curve_rpm <= upper.x:
 			var lower: Vector2 = TORQUE_CURVE[index - 1]
-			return lerpf(lower.y, upper.y, inverse_lerp(lower.x, upper.x, engine_rpm))
+			return lerpf(lower.y, upper.y, inverse_lerp(lower.x, upper.x, curve_rpm)) * scale_factor
 	return 0.0
 
 
@@ -210,7 +267,7 @@ func _apply_wheels(state: PhysicsDirectBodyState3D, brake: float) -> void:
 		var abs_factor := 1.0
 		if abs_enabled and absf(speed) > 3.0:
 			abs_factor = lerpf(1.0, 0.40, smoothstep(0.12, 0.46, absf(wheel.slip_ratio)))
-		var braking := brake * 3700.0 * bias * fade * abs_factor
+		var braking := brake * brake_force * bias * fade * abs_factor
 		wheel.step(state, self, output[index], braking)
 
 
@@ -245,7 +302,7 @@ func _axle_torques() -> Array[float]:
 func _split_axle(index: int, torque: float, powered: float) -> Vector2:
 	var lock := 0.0
 	if powered > 0.0 and differential != Differential.OPEN:
-		var stiffness := 9.0 if differential == Differential.LIMITED_SLIP else 95.0
+		var stiffness := diff_stiffness if differential == Differential.LIMITED_SLIP else 95.0
 		lock = clampf((wheels[index].spin - wheels[index + 1].spin) * stiffness, -430.0, 430.0)
 	return Vector2(torque * 0.5 - lock, torque * 0.5 + lock)
 
@@ -265,7 +322,10 @@ func _peak_driven_slip() -> float:
 func _apply_chassis_forces(state: PhysicsDirectBodyState3D) -> void:
 	var velocity := state.linear_velocity
 	state.apply_central_force(-velocity * velocity.length() * aero_drag)
-	state.apply_central_force(Vector3.DOWN * speed * speed * aero_downforce)
+	var aero_offset := state.transform.basis * Vector3(0, 0, -aero_balance * 2.0)
+	var downforce := Vector3.DOWN * speed * speed * aero_downforce
+	state.apply_central_force(downforce)
+	state.apply_torque(aero_offset.cross(downforce))
 	var planted := 0
 	for wheel in wheels:
 		planted += int(wheel.touching)

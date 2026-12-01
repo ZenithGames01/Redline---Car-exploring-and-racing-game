@@ -2,6 +2,7 @@ extends Node3D
 
 var rumble_enabled := true
 var station := 0
+var car_name := "Ignition"
 var _vibration_period := 0.0
 var _braking_line: Node3D
 var _wheel := WheelFeedback.new()
@@ -12,6 +13,10 @@ var _wheel := WheelFeedback.new()
 
 func _ready() -> void:
 	_braking_line = $TrackBuilder.brake_line
+	if GarageState.ready_to_drive:
+		car.apply_build(GarageState.stats())
+		car_name = GarageState.catalog.cars[GarageState.selected_car]["name"]
+		$Hud.update_car_name(car_name)
 	print_verbose("REDLINE Test Track ready")
 
 
