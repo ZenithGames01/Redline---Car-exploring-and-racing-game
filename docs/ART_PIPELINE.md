@@ -15,7 +15,24 @@ Apply object scale and rotate wheel geometry so its local axle runs through the 
 
 Use shared clearcoat paint, rubber, glass, chrome, carbon and emissive materials. Target at most 120k triangles for hero LOD0, about half for LOD1 and a fifth for LOD2. Traffic models stay under 15k and regular props under 3k. Render a preview for every model and part for review. Use LFS for heavy sources and texture atlases. Keep generated Blender backups local.
 
-Phase 3 adds command-line export, scale and naming checks, batch LOD and collision generation, ambient occlusion baking, and wheel and part variants. Phase 4 extends the pipeline to modular roads and the Harbor City kit.
+## Modular roster
+
+The current garage and Test Track load the distinct `ignition`, `finch` and `rook` shells. Each source scene in `art/blender/` contains its LOD collections, modular panels, wheel pivots, brake components, and a separate collision hull. Keep the meter scale and wheel centers fixed at ±0.82 m, with a 2.48 m wheelbase.
+
+The runnable assets are in `game/assets/vehicles/` and `game/assets/parts/`. The Blender direction conversion happens at the Godot car art root. The aero modules are authored at the origin and keep the same orientation as their mounts, so the imported part can take its parent socket transform directly. The runtime car selects its shell at 32 m and 66 m. The hero shell retains paintable panels, cabin geometry and trim. It shares its socket locations with the simpler shells. The runtime uses the driving rig for wheel pose, wheel meshes and collision.
+
+Rebuild all of the source and runtime assets, render studio previews, and check the produced GLBs from the repository root:
+
+```sh
+blender -b --factory-startup --disable-autoexec -t 6 --python-exit-code 1 \
+  --python tools/blender/build_roster.py -- --preview-dir build/art-previews
+python3 tools/blender/validate_exports.py
+godot --headless --path game --editor --import
+```
+
+The build command replaces the four generated Blender files and matching GLB exports. It starts from a factory scene. Back up manual edits to these generated files before rebuilding. To check reviewed meshes after a manual export, run the validator and Godot import directly. The four aero parts share an editable `aero_kit.blend` and are rendered together. CI checks their names and mesh budgets plus the car scale, LOD order, socket orientation and in-game attachment.
+
+Ambient occlusion baking and integration of the authored runtime wheel and collision shapes remain in the art backlog. Phase 4 extends the pipeline to modular roads and the Harbor City kit.
 
 ## Ignition prototype
 

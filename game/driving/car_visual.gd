@@ -3,10 +3,21 @@ extends Node3D
 const INTERIOR_MASK := 1 << 18
 const EXTERIOR_MASK := 1 << 19
 
-const SHELL := preload("res://assets/ignition_prototype.glb")
+const MODEL_ROOT := "res://assets/vehicles"
+const PART_ROOT := "res://assets/parts"
+const LOD_DISTANCES := Vector2(32.0, 66.0)
+
+const WING_VARIANTS := {"club": "wing_club", "race": "wing_race"}
+const LIP_VARIANTS := {"lip": "splitter_road", "race": "splitter_race"}
 
 var _car: RedlineCar
 var _shell: Node3D
+var _levels: Array[Node3D] = []
+var _sockets: Array[Node3D] = []
+var _bumper: Node3D
+var _model_id := ""
+var _lod := 0
+var _mounted_parts: Dictionary[Node3D, String] = {}
 var _steering_pivot: Node3D
 var _alloy: StandardMaterial3D
 var _tire_marks: StandardMaterial3D
@@ -21,15 +32,13 @@ var _rims: Array[Node3D] = []
 
 func _ready() -> void:
 	_car = get_parent() as RedlineCar
-	_shell = SHELL.instantiate() as Node3D
+	_shell = Node3D.new()
 	_shell.rotation.y = PI
 	_shell.position.y = -0.72
 	add_child(_shell)
-	for part_name in ["car_ignition_cabin", "car_ignition_roof"]:
-		var part := _shell.get_node(part_name) as MeshInstance3D
-		part.layers = EXTERIOR_MASK
 	_build_cockpit()
 	_build_parts()
+	_load_model("ignition")
 
 	var rubber := _finish(Color("#171821"), 0.0, 0.89)
 	_alloy = _finish(Color("#939fac"), 0.76, 0.32)
@@ -61,6 +70,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	_update_lod()
 	for index in range(_car.wheels.size()):
 		var wheel := _car.wheels[index]
 		var hub := _hubs[index]
@@ -68,21 +78,22 @@ func _process(_delta: float) -> void:
 		hub.rotation.y = -wheel.steer_angle
 		_rims[index].rotation.x = -wheel.rolling_angle
 	_steering_pivot.rotation.z = -_car.steer_angle * 4.0
-	var bumper := _shell.get_node_or_null("car_ignition_splitter") as Node3D
-	if bumper != null:
-		bumper.rotation.z = _car.damage * 0.19
+	_front_lip.rotation.z = _car.damage * 0.15
+	if _bumper != null:
+		_bumper.rotation.z = _car.damage * 0.12
 
 
 func apply_build(stats: Dictionary) -> void:
+	var id: String = stats["car_id"]
+	if id != _model_id:
+		_load_model(id)
 	var visuals: Dictionary = stats["appearance"]
 	_paint.albedo_color = Color(visuals.get("Paint", stats["paint"]))
 	if visuals.get("Body", "") == "carbon":
 		_paint.albedo_color = _paint.albedo_color.darkened(0.44)
 	_flares.visible = visuals.get("Body", "") == "flares"
-	_rear_wing.visible = visuals.has("Rear Aero")
-	_rear_wing.scale = Vector3(1, 1.38, 1) if visuals.get("Rear Aero") == "race" else Vector3.ONE
-	_front_lip.visible = visuals.has("Front Aero")
-	_front_lip.scale.z = 1.65 if visuals.get("Front Aero") == "race" else 1.0
+	_mount_part(_rear_wing, WING_VARIANTS.get(visuals.get("Rear Aero"), ""))
+	_mount_part(_front_lip, LIP_VARIANTS.get(visuals.get("Front Aero"), ""))
 	var rim_colors := {"bronze": "#aa7448", "silver": "#cad5de"}
 	var tire_colors := {"sport_white": "#dce1db", "slick_yellow": "#e7ca55",
 		"rally_orange": "#e78540", "winter_blue": "#75bad4"}
@@ -94,23 +105,14 @@ func _build_parts() -> void:
 	_paint = _finish(Color("#e5483c"), 0.42, 0.29)
 	_paint.clearcoat_enabled = true
 	_paint.clearcoat = 0.58
-	for part_name in ["car_ignition_body", "car_ignition_roof"]:
-		var panel := _shell.get_node(part_name) as MeshInstance3D
-		panel.material_override = _paint
-
 	_trim = _finish(Color("#242934"), 0.35, 0.43)
 	_rear_wing = Node3D.new()
-	_rear_wing.position = Vector3(0, 0.14, 1.81)
+	_rear_wing.name = "InstalledWing"
 	add_child(_rear_wing)
-	_part_box(_rear_wing, Vector3(1.69, 0.085, 0.30), Vector3(0, 0.34, 0.05), _trim)
-	for side in [-1.0, 1.0]:
-		_part_box(_rear_wing, Vector3(0.075, 0.34, 0.12), Vector3(side * 0.53, 0.17, 0), _trim)
 	_rear_wing.hide()
-
 	_front_lip = Node3D.new()
-	_front_lip.position = Vector3(0, -0.28, -2.12)
+	_front_lip.name = "InstalledSplitter"
 	add_child(_front_lip)
-	_part_box(_front_lip, Vector3(1.78, 0.068, 0.24), Vector3.ZERO, _trim)
 	_front_lip.hide()
 
 	_flares = Node3D.new()
@@ -119,6 +121,85 @@ func _build_parts() -> void:
 		var location := wheel.mount + Vector3(0.03 * signf(wheel.mount.x), 0.01, 0)
 		_part_box(_flares, Vector3(0.33, 0.12, 0.62), location, _trim)
 	_flares.hide()
+
+
+func _load_model(id: String) -> void:
+	if not _levels.is_empty():
+		_rear_wing.reparent(self, false)
+		_front_lip.reparent(self, false)
+	for level in _levels:
+		_remove_model(level)
+	_levels.clear()
+	for socket in _sockets:
+		_remove_model(socket)
+	_sockets.clear()
+	_model_id = id
+
+	for index in range(3):
+		var scene := load("%s/%s_lod%d.glb" % [MODEL_ROOT, id, index]) as PackedScene
+		var model := scene.instantiate() as Node3D
+		_shell.add_child(model)
+		_levels.append(model)
+		_style_panels(model, id)
+		model.visible = index == 0
+
+	var main_shell := _levels[0]
+	_bumper = main_shell.find_child("car_" + id + "_bumper", true, false) as Node3D
+	_attach_socket(_rear_wing, main_shell, "socket_rear_wing")
+	_attach_socket(_front_lip, main_shell, "socket_front_splitter")
+	_lod = 0
+
+
+func _attach_socket(part: Node3D, model: Node3D, socket_name: String) -> void:
+	var socket := model.find_child(socket_name, true, false) as Node3D
+	socket.reparent(_shell, true)
+	_sockets.append(socket)
+	part.reparent(socket, false)
+	part.transform = Transform3D.IDENTITY
+
+
+func _style_panels(model: Node3D, id: String) -> void:
+	var prefix := "car_" + id
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		var name_text := String(mesh.name)
+		if name_text.begins_with(prefix + "_body") or name_text.begins_with(prefix + "_panel"):
+			mesh.material_override = _paint
+		if name_text.begins_with(prefix + "_cabin") or "_panel_roof" in name_text:
+			mesh.layers = EXTERIOR_MASK
+
+
+func _mount_part(mount: Node3D, id: String) -> void:
+	mount.visible = not id.is_empty()
+	if _mounted_parts.get(mount, "") == id:
+		return
+	_mounted_parts[mount] = id
+	for child in mount.get_children():
+		_remove_model(child)
+	if not id.is_empty():
+		var part := load("%s/%s.glb" % [PART_ROOT, id]) as PackedScene
+		mount.add_child(part.instantiate())
+
+
+func _remove_model(model: Node) -> void:
+	model.get_parent().remove_child(model)
+	model.queue_free()
+
+
+func _update_lod() -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return
+	var distance := global_position.distance_to(camera.global_position)
+	var target := 0
+	if distance >= LOD_DISTANCES.y:
+		target = 2
+	elif distance >= LOD_DISTANCES.x:
+		target = 1
+	if target != _lod:
+		_levels[_lod].hide()
+		_levels[target].show()
+		_lod = target
 
 
 func _part_box(parent: Node3D, size: Vector3, at: Vector3, material: Material) -> void:

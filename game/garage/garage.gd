@@ -102,7 +102,7 @@ func _build_workbench(parent: VBoxContainer) -> void:
 	_slots.name = "SlotSelect"
 	for slot in GarageState.catalog.slots:
 		_slots.add_item(slot)
-	_slots.item_selected.connect(func(_index: int) -> void: _load_parts())
+	_slots.item_selected.connect(_select_slot)
 	choices.add_child(_slots)
 	_parts = OptionButton.new()
 	_parts.name = "PartSelect"
@@ -210,6 +210,11 @@ func _load_selection() -> void:
 	_refresh_build()
 
 
+func _select_slot(index: int) -> void:
+	_load_parts()
+	_showroom.focus_slot(_slots.get_item_text(index))
+
+
 func _load_parts() -> void:
 	var catalog := GarageState.catalog
 	var slot := _slots.get_item_text(_slots.selected)
@@ -253,6 +258,7 @@ func _apply_part() -> void:
 	_feedback.text = "Factory part restored." if _parts.selected == 0 else "Installed %s." % chosen
 	_describe_part()
 	_refresh_build()
+	_showroom.show_install(slot)
 	_save()
 
 

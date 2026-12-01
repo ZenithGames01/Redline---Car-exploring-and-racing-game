@@ -25,7 +25,7 @@ The hosted Linux job ran lint, a fresh Godot import and the starter-scene smoke 
 
 ### Phase 1 playtest
 
-`PATH="$PWD/.venv/bin:$PATH" bash tools/ci/check.sh` runs lint, Godot import, nine startup and input checks, nine measured driving checks, and twenty Test Track checks. Driving tests use the same car scene as the game on a controlled asphalt surface.
+`PATH="$PWD/.venv/bin:$PATH" bash tools/ci/check.sh` runs lint, Godot import, eleven startup and input checks, nine measured driving checks, and twenty-two Test Track checks. Driving tests use the same car scene as the game on a controlled asphalt surface.
 
 | Check | Result |
 | --- | --- |
@@ -56,7 +56,7 @@ Open items by impact:
 - [x] Show what is fitted in the selected slot and confirm successful installs.
 - [x] Verify Third Person framing on the airborne ramp and banked line.
 - [ ] Playtest setup tradeoffs and competitive PI balance on longer routes.
-- [ ] Produce individual production models and sound profiles in the later art and audio passes.
+The initial sound profiles remain planned for the audio pass.
 
 ### Phase 2 playtest
 
@@ -78,10 +78,29 @@ The balance run used road sport tires, the road ECU, and a brake kit on each car
 
 The camera checks kept the car visible with a level horizon during the jump and across 960 qualifying banked-turn frames. These are scripted in-game drives. Physical controller feel still needs a playtest.
 
-The first three cars use the same placeholder shell with distinct paint and physical specifications. Part visuals cover tires, wheels, paint, body, splitter and wing. Prices are shown for comparison and installs are free in the Part Lab. The garage saves local builds without requiring a player account.
+Part visuals cover tires, wheels, paint, body, splitter and wing. Prices are shown for comparison and installs are free in the Part Lab. The garage saves local builds without requiring a player account.
+
+## Phase 3 · Modular car art in review
+
+- [x] Create separate Blender models for the Ignition coupe, Morrow Finch hatchback and Vela Rook rally sedan.
+- [x] Export three levels of detail per shell, wheel pivots, and editable aero sockets. Include separate collision hulls, wheels, brakes and body panels in the source scenes.
+- [x] Import four swappable aero meshes. Attach them at the corresponding mounts and retain their position across detail changes on each car.
+- [x] Add a garage view that turns toward the selected slot and animates a wing or splitter as it seats.
+- [x] Verify the Blender exports and Godot imports with automated scale, triangle count, socket and LOD checks.
+- [ ] Bake ambient occlusion and test authored collision hulls and wheel meshes against the driving baseline.
+
+### Phase 3 playtest
+
+| Shell | LOD0 triangles | LOD1 triangles | LOD2 triangles |
+| --- | ---: | ---: | ---: |
+| Ignition | 3,410 | 792 | 436 |
+| Morrow Finch | 3,294 | 782 | 442 |
+| Vela Rook | 3,654 | 840 | 436 |
+
+All four aero pieces are between 108 and 540 triangles. Shells switch at 32 m and 66 m. The road rig still controls collision and driven wheels. The Blender sources keep each authored wheel, brake and collision hull for the next integration pass. See [Art pipeline](ART_PIPELINE.md).
 
 ### Next
 
-1. Playtest the outside camera on jumps and banked turns with keyboard and controller.
-2. Tune each drivetrain and revisit PI bands with more measured runs.
-3. Continue Phase 2 review and prepare the three separate Blender models for Phase 3.
+1. Test car-specific wheel and collision shapes without losing the existing acceleration, braking and camera benchmarks.
+2. Bake and check the shared car materials in the garage and on the track.
+3. Begin Harbor City's road kit and the first mountain route after the modular art review.

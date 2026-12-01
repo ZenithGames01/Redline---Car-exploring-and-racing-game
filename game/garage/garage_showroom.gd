@@ -4,6 +4,10 @@ const CAR := preload("res://driving/ignition_car.tscn")
 
 var _preview: RedlineCar
 var _turntable: Node3D
+var _focus_yaw := 0.0
+var _focus_seconds := 0.0
+var _install_motion: Tween
+var _moving_mount: Node3D
 
 
 func _ready() -> void:
@@ -61,11 +65,50 @@ func _ready() -> void:
 
 
 func show_build(stats: Dictionary) -> void:
+	if _install_motion != null:
+		_install_motion.kill()
+		_moving_mount.position = Vector3.ZERO
+		_install_motion = null
 	_preview.apply_build(stats)
 
 
+func focus_slot(slot: String) -> void:
+	match slot:
+		"Rear Aero":
+			_focus_yaw = 0.0
+		"Front Aero":
+			_focus_yaw = PI
+		"Wheels", "Tires", "Body":
+			_focus_yaw = -PI * 0.5
+		_:
+			_focus_seconds = 0.0
+			return
+	_focus_seconds = 4.0
+
+
+func show_install(slot: String) -> void:
+	focus_slot(slot)
+	var visual := _preview.get_node("Visual")
+	if slot == "Front Aero":
+		_moving_mount = visual._front_lip
+	elif slot == "Rear Aero":
+		_moving_mount = visual._rear_wing
+	else:
+		return
+	if not _moving_mount.visible:
+		return
+	_moving_mount.position.y = 0.20
+	_install_motion = create_tween()
+	_install_motion.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_install_motion.tween_property(_moving_mount, "position:y", 0.0, 0.35)
+
+
 func _process(delta: float) -> void:
-	_turntable.rotate_y(delta * 0.26)
+	if _focus_seconds > 0.0:
+		_focus_seconds -= delta
+		_turntable.rotation.y = lerp_angle(_turntable.rotation.y, _focus_yaw, 1.0 - exp(-5.0 * delta))
+	else:
+		_turntable.rotate_y(delta * 0.26)
 
 
 func _light(parent: Node, rotation_deg: Vector3, tint: Color, energy: float) -> void:
