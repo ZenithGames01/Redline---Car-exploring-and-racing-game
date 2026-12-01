@@ -4,6 +4,7 @@ config_version=5
 [application]
 
 config/name="REDLINE"
+config/version="0.1.0"
 run/main_scene="res://scenes/foundation.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
@@ -11,6 +12,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 
 GarageState="*res://garage/garage_state.gd"
 CampaignState="*res://story/campaign_state.gd"
+Preferences="*res://settings/preferences.gd"
 
 [display]
 
@@ -84,6 +86,10 @@ event_menu={
 story_menu={
 "deadzone": 0.15,
 "events": [Object(InputEventKey,"physical_keycode":75), Object(InputEventJoypadButton,"button_index":14)]
+}
+photo_mode={
+"deadzone": 0.15,
+"events": [Object(InputEventKey,"physical_keycode":80), Object(InputEventJoypadButton,"button_index":13)]
 }
 world_map={
 "deadzone": 0.15,

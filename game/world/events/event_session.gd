@@ -51,12 +51,24 @@ func configure(session: DrivingSession, route: CoastRoute) -> void:
 	car_id = GarageState.selected_car
 	_active_color = _marker_material(Color("#68f3df"), 1.2)
 	_next_color = _marker_material(Color("#95a8b8"), 0.25)
+	Preferences.changed.connect(_apply_palette)
+	_apply_palette()
 	_gates = Node3D.new()
 	add_child(_gates)
 
 
 func active() -> bool:
 	return stage != Stage.FREE
+
+
+func _apply_palette() -> void:
+	var palette := Preferences.marker_colors()
+	_active_color.albedo_color = palette[0]
+	_active_color.emission = palette[0]
+	_next_color.albedo_color = palette[1]
+	_next_color.emission = palette[1]
+	for signpost in _turn_signs:
+		signpost.modulate = palette[0]
 
 
 func best_for(course: CoastEvent) -> float:
@@ -137,6 +149,7 @@ func _reset_run() -> void:
 			ghost.configure(car_id, poses, GarageState.catalog)
 		_recording.append(EventRecords.encode_frame(current.start_pose))
 	drive.set_event_traffic(false)
+	drive.set_story_fog(bool(story_heat.get("fog", false)))
 	var launch := current.start_pose
 	if current.has_rival and target <= 0.0:
 		launch.origin -= current.right_at(current.start) * 2.05
@@ -299,7 +312,7 @@ func _place_gates() -> void:
 		signpost.text = "❯  ❯  ❯"
 		signpost.font_size = 90
 		signpost.pixel_size = 0.019
-		signpost.modulate = Color("#83ead7")
+		signpost.modulate = _active_color.albedo_color
 		signpost.no_depth_test = false
 		signpost.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		signpost.position = current.points[turn] + current.forward_at(turn) * 10.0 + Vector3.UP * 2.1

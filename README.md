@@ -58,6 +58,12 @@ The car starts with automatic shifting. Press **Esc** or **Start** to choose a p
 
 Run `godot --path game -- --test-track` to start directly on the track. The same `-- --test-track` option works with the exported game. Physical steering-wheel force feedback has an [experimental Linux adapter](docs/WHEEL_FEEDBACK.md).
 
+## Photo mode and settings
+
+Press **P** or **D-pad Left** while driving to freeze the scene. Use **WASD** and **Q/E** to move, and hold the right mouse button to look around. On a gamepad, look with the right stick and hold **RB / R1** to move with the left stick and triggers. Adjust the lens, focus, blur, color, weather, and time of day, then choose **Save PNG** or **Open photo folder**.
+
+Open **Settings** from the title or pause menu for five mixer channels, graphics presets, free-roam weather, key remapping, and accessibility controls. One-handed driving uses the arrow keys, **Shift** for the handbrake, and **Shift + Down** for reverse. Start the Test Track for the driving guide, or replay it from the pause menu.
+
 ## Build a car
 
 Open **Garage / Part Lab** from the title or pause menu. Choose Ignition, Morrow Finch, or Vela Rook, pick a part slot, and select an upgrade. Press **Apply selected part** to fit it. The garage lists any required parts. Installs are free in Part Lab.

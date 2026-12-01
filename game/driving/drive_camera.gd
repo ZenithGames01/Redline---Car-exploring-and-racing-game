@@ -65,12 +65,14 @@ func _follow_exterior(pose: Transform3D, delta: float) -> void:
 
 	var look_ahead := lerpf(2.1, 3.1, smoothstep(0.0, 40.0, absf(car.speed)))
 	look_at(pose.origin + _road_heading * look_ahead + Vector3.UP * 0.16)
-	fov = lerpf(fov, 65.0 + clampf(absf(car.speed) / 6.3, 0.0, 10.0), blend)
+	var zoom := 0.0 if Preferences.values.steady_camera else clampf(absf(car.speed) / 6.3, 0.0, 10.0)
+	fov = lerpf(fov, 65.0 + zoom, blend)
 
 
 func _follow_mounted(pose: Transform3D) -> void:
 	var offsets := [Vector3(0, 0.43, -0.96), Vector3(0, -0.11, -2.22), Vector3(-0.30, 0.48, 0.08)]
 	global_position = pose * offsets[mode - 2]
-	var target := global_position - pose.basis.z * 18.0 + pose.basis.y * 0.12
-	look_at(target, pose.basis.y)
+	var up := Vector3.UP if Preferences.values.steady_camera else pose.basis.y
+	var target := global_position - pose.basis.z * 18.0 + up * 0.12
+	look_at(target, up)
 	fov = 68.0

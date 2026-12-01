@@ -3,6 +3,9 @@ extends CanvasLayer
 const EVENT_PANEL := preload("res://world/events/event_panel.gd")
 const CAMPAIGN_PANEL := preload("res://story/campaign_panel.gd")
 const MAP_MENU := preload("res://world/coast/coast_map_menu.gd")
+const SETTINGS_MENU := preload("res://settings/settings_menu.gd")
+const PHOTO_MODE := preload("res://photo/photo_mode.gd")
+const GUIDE := preload("res://ui/driving_guide.gd")
 const GRAPH := preload("res://ui/telemetry_graph.gd")
 const WHEEL_NAMES := ["FL", "FR", "RL", "RR"]
 const CREAM := Color("#f4eee7")
@@ -37,6 +40,14 @@ var _notice: Label
 var _notice_panel: PanelContainer
 var _notice_time := 0.0
 var _readouts: Array[Control] = []
+var _settings: Control
+var _photo: Control
+var _guide: VBoxContainer
+var _guide_pause: Button
+var _perf: Label
+var _perf_panel: Control
+var _perf_timer := 0.0
+var _show_readouts := true
 
 
 func _ready() -> void:
@@ -49,6 +60,26 @@ func _ready() -> void:
 	_build_gauges()
 	_build_debug()
 	_build_pause()
+	var perf := _box_at(Control.PRESET_TOP_RIGHT, Vector2(-321, 107), Vector2(299, 72))
+	_perf_panel = perf.get_parent()
+	_perf = _label("", 15, CREAM)
+	perf.add_child(_perf)
+	_settings = SETTINGS_MENU.new()
+	add_child(_settings)
+	_settings.closed.connect(_restore_pause)
+	_photo = PHOTO_MODE.new()
+	add_child(_photo)
+	_photo.configure(get_parent())
+	_photo.closed.connect(_photo_closed)
+	if not region:
+		var tutorial := _box_at(Control.PRESET_TOP_LEFT, Vector2(22, 124), Vector2(345, 0))
+		var frame := tutorial.get_parent()
+		_guide = GUIDE.new()
+		tutorial.add_child(_guide)
+		_guide.visibility_changed.connect(func() -> void: frame.visible = _guide.visible)
+		_guide.configure(car, camera)
+	Preferences.changed.connect(_apply_preferences)
+	_apply_preferences()
 
 
 func setup_region(session: Node3D) -> void:
@@ -75,15 +106,54 @@ func setup_campaign(session: Node3D) -> void:
 	_campaign.open.call_deferred()
 
 func set_story_readouts(enabled: bool) -> void:
-	for panel in _readouts:
-		panel.visible = enabled
+	_show_readouts = enabled
+	_apply_preferences()
 	if not enabled:
 		_notice_panel.hide()
 		_debug.hide()
 
 
+func _apply_preferences() -> void:
+	var minimal: bool = Preferences.values.minimal_hud
+	var factor: float = Preferences.values.hud_scale
+	for index in range(_readouts.size()):
+		var panel := _readouts[index]
+		panel.visible = _show_readouts and (not minimal or index == 1)
+		panel.scale = Vector2.ONE * factor
+		panel.pivot_offset = Vector2(
+			panel.size.x if index == 1 else 0.0, panel.size.y if index > 0 else 0.0)
+	_perf_panel.visible = _show_readouts and Preferences.values.show_performance
+
+
+func _open_photo(from_pause: bool) -> void:
+	_root.hide()
+	_photo.open(from_pause)
+
+
+func _photo_closed() -> void:
+	_root.show()
+	if get_tree().paused:
+		_restore_pause()
+
+
+func _open_settings() -> void:
+	_pause.hide()
+	_settings.open()
+
+
+func _restore_pause() -> void:
+	_pause.show()
+	_resume.grab_focus()
+
+
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _settings.visible or _photo.active:
+		return
+	if event.is_action_pressed("photo_mode") and not get_tree().paused:
+		_open_photo.call_deferred(false)
+		get_viewport().set_input_as_handled()
+		return
 	if _campaign != null and _handle_story_menu(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -139,6 +209,17 @@ func _process(delta: float) -> void:
 	if get_tree().paused:
 		return
 
+	_perf_timer += delta
+	if _perf_panel.visible and _perf_timer >= 0.4:
+		_perf_timer = 0.0
+		var counters := "%.0f FPS   /   %.2f ms frame\nCPU %.2f ms   /   Physics %.2f ms\n"
+		_perf.text = (counters + "%d draw calls   /   %d objects") % [
+			Engine.get_frames_per_second(), delta * 1000.0,
+			Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+			Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
+			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+			Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME),
+		]
 	_notice_time = maxf(0.0, _notice_time - delta)
 	_notice_panel.visible = _notice_time > 0.0
 	var kph := absf(car.speed) * 3.6
@@ -217,9 +298,9 @@ func _build_gauges() -> void:
 	var hints := _box_at(Control.PRESET_BOTTOM_LEFT, Vector2(22, -98), Vector2(570, 76))
 	_readouts.append(hints.get_parent())
 	hints.add_child(_label("WASD DRIVE   R REVERSE   V THIRD PERSON   C VIEW   T RESET", 15, CREAM))
-	var secondary := "F2 TELEMETRY   ESC STATIONS & OPTIONS"
+	var secondary := "P PHOTO   F2 TELEMETRY   ESC STATIONS & OPTIONS"
 	if region:
-		secondary = "J EVENTS   M MAP   F2 TELEMETRY   ESC OPTIONS"
+		secondary = "J EVENTS   M MAP   P PHOTO   ESC OPTIONS"
 	hints.add_child(_label(secondary, 14, MUTED))
 
 
@@ -273,6 +354,12 @@ func _build_pause() -> void:
 		_race_pause = _button(options, "Map and fast travel", _map_or_leave_event)
 	else:
 		_add_stations(options)
+	var tools := HBoxContainer.new()
+	options.add_child(tools)
+	_button(tools, "Settings", _open_settings)
+	_button(tools, "Photo mode", _open_photo.bind(true))
+	if not region:
+		_guide_pause = _button(tools, "Replay driving guide", _toggle_guide)
 	_view = OptionButton.new()
 	for camera_name in camera.CAMERA_NAMES:
 		_view.add_item(camera_name)
@@ -334,7 +421,17 @@ func _set_map(open: bool) -> void:
 		_map_menu.hide()
 
 
+func _toggle_guide() -> void:
+	if _guide.active:
+		_guide.finish()
+	else:
+		_guide.start()
+	_set_paused(false)
+
+
 func _start_station() -> void:
+	if _guide != null:
+		_guide.station_used()
 	get_parent().select_station(_station.selected)
 	_set_paused.call_deferred(false)
 
@@ -364,6 +461,7 @@ func _set_paused(paused: bool) -> void:
 		get_parent().stop_feedback()
 		if _station != null:
 			_station.select(get_parent().station)
+			_guide_pause.text = "Skip driving guide" if _guide.active else "Replay driving guide"
 		_view.select(camera.mode)
 		_resume.grab_focus()
 
@@ -376,7 +474,7 @@ func _add_assist(parent: VBoxContainer, text: String, enabled: bool, property: S
 	parent.add_child(toggle)
 
 
-func _button(parent: VBoxContainer, text: String, on_pressed: Callable) -> Button:
+func _button(parent: Container, text: String, on_pressed: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.custom_minimum_size.y = 32

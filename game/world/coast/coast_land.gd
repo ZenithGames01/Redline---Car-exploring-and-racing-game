@@ -15,6 +15,7 @@ var _noise := FastNoiseLite.new()
 var _details: Dictionary[Vector2i, Node3D] = {}
 var _origin := Vector2i(65536, 65536)
 var _pending_details: Array[Vector2i] = []
+var _detail_range := 2
 var _tree: CylinderMesh
 var _lamps: Array[OmniLight3D] = []
 
@@ -33,6 +34,7 @@ func build(region: CoastRoute) -> void:
 	roads.build(self)
 	_build_tunnel()
 	_build_sites()
+	_batch_details()
 
 
 func _build_water() -> void:
@@ -314,6 +316,48 @@ func set_night(enabled: bool) -> void:
 		bulb.visible = enabled
 
 
+func _batch_details() -> void:
+	var cube := BoxMesh.new()
+	cube.size = Vector3.ONE
+	var finish := StandardMaterial3D.new()
+	finish.vertex_color_use_as_albedo = true
+	finish.roughness = 0.87
+	for detail in _details.values():
+		var trunks_and_trim: Array[MeshInstance3D] = []
+		var branches: Array[MeshInstance3D] = []
+		for item in detail.get_children():
+			if item is MeshInstance3D:
+				if item.mesh is BoxMesh:
+					trunks_and_trim.append(item)
+				elif item.mesh == _tree:
+					branches.append(item)
+		_attach_batch(detail, cube, finish, trunks_and_trim)
+		_attach_batch(detail, _tree, finish, branches)
+
+
+func _attach_batch(parent: Node3D, shape: Mesh, finish: StandardMaterial3D,
+		objects: Array[MeshInstance3D]) -> void:
+	if objects.is_empty():
+		return
+	var transforms := MultiMesh.new()
+	transforms.transform_format = MultiMesh.TRANSFORM_3D
+	transforms.use_colors = true
+	transforms.mesh = shape
+	transforms.instance_count = objects.size()
+	for index in range(objects.size()):
+		var item := objects[index]
+		var original := item.transform
+		if item.mesh is BoxMesh:
+			original.basis = original.basis.scaled(item.mesh.size)
+		transforms.set_instance_transform(index, original)
+		transforms.set_instance_color(index, item.material_override.albedo_color)
+		item.free()
+	var batch := MultiMeshInstance3D.new()
+	batch.multimesh = transforms
+	batch.material_override = finish
+	parent.add_child(batch)
+
+
 func _detail_cell(at: Vector3) -> Node3D:
 	var key := CoastRoute.cell(at)
 	if not _details.has(key):
@@ -332,12 +376,21 @@ func stream_at(at: Vector3) -> void:
 	for key in _details:
 		var detail := _details[key]
 		var distance := (key - origin).abs()
-		var in_range := distance.x <= 2 and distance.y <= 2
+		var in_range := distance.x <= _detail_range and distance.y <= _detail_range
 		if in_range and detail.get_parent() == null:
 			_pending_details.append(key)
 		elif not in_range and detail.get_parent() != null:
 			remove_child(detail)
 	_pending_details.sort_custom(_near_first)
+	set_process(not _pending_details.is_empty())
+
+
+func set_detail_range(cells: int, at: Vector3) -> void:
+	if _detail_range == cells:
+		return
+	_detail_range = cells
+	_origin = Vector2i(65536, 65536)
+	stream_at(at)
 
 
 func _near_first(a: Vector2i, b: Vector2i) -> bool:
@@ -345,8 +398,9 @@ func _near_first(a: Vector2i, b: Vector2i) -> bool:
 
 
 func _process(_delta: float) -> void:
-	if not _pending_details.is_empty():
-		add_child(_details[_pending_details.pop_front()])
+	add_child(_details[_pending_details.pop_front()])
+	if _pending_details.is_empty():
+		set_process(false)
 
 
 func _exit_tree() -> void:
