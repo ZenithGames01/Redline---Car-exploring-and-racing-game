@@ -15,6 +15,8 @@ var _road_heading := Vector3.FORWARD
 
 
 func _ready() -> void:
+	# The car pose already arrives interpolated; the camera moves in render frames.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	set_mode(THIRD_PERSON)
 
 

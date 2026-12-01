@@ -1,5 +1,6 @@
 extends CanvasLayer
 
+const MAP_MENU := preload("res://world/coast/coast_map_menu.gd")
 const GRAPH := preload("res://ui/telemetry_graph.gd")
 const WHEEL_NAMES := ["FL", "FR", "RL", "RR"]
 const CREAM := Color("#f4eee7")
@@ -8,6 +9,7 @@ const ACCENT := Color("#ff806a")
 
 @export var car: RedlineCar
 @export var camera: Camera3D
+@export var region := false
 
 var _root: Control
 var _speed: Label
@@ -24,6 +26,10 @@ var _resume: Button
 var _station: OptionButton
 var _view: OptionButton
 var _sample_timer := 0.0
+var _map_menu: CenterContainer
+var _notice: Label
+var _notice_panel: PanelContainer
+var _notice_time := 0.0
 
 
 func _ready() -> void:
@@ -38,7 +44,28 @@ func _ready() -> void:
 	_build_pause()
 
 
+func setup_region(session: Node3D) -> void:
+	_map_menu = MAP_MENU.new()
+	_root.add_child(_map_menu)
+	_map_menu.setup(session)
+	_map_menu.closed.connect(_set_map.call_deferred.bind(false))
+
+
+func notify_discovery(message: String) -> void:
+	_notice.text = message
+	_notice_panel.show()
+	_notice_time = 4.0
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if region and event.is_action_pressed("world_map") and not _pause.visible:
+		_set_map.call_deferred(not _map_menu.visible)
+		get_viewport().set_input_as_handled()
+		return
+	if region and _map_menu.visible and event.is_action_pressed("pause"):
+		_set_map.call_deferred(false)
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("pause"):
 		_set_paused.call_deferred(not get_tree().paused)
 		get_viewport().set_input_as_handled()
@@ -51,16 +78,23 @@ func _process(delta: float) -> void:
 	if get_tree().paused:
 		return
 
+	_notice_time = maxf(0.0, _notice_time - delta)
+	_notice_panel.visible = _notice_time > 0.0
 	var kph := absf(car.speed) * 3.6
 	_speed.text = "%03d" % roundi(kph)
 	_gear.text = "R" if car.gear < 0 else str(car.gear)
 	_rpm.value = car.rpm
+	var details: String
+	if region:
+		var hour: float = get_parent().clock_hour
+		details = "%s    %02d:%02d" % [get_parent().district, int(hour), int(fposmod(hour * 60, 60))]
+	else:
+		details = TrackStations.NAMES[get_parent().station]
 	_info.text = "%s  /  %s\nDamage %d%%   •   Boost %d kPa" % [
-		camera.CAMERA_NAMES[camera.mode],
-		TrackStations.NAMES[get_parent().station], roundi(car.damage * 100.0), roundi(car.boost * 100.0),
+		camera.CAMERA_NAMES[camera.mode], details, roundi(car.damage * 100.0), roundi(car.boost * 100.0)
 	]
 	_brake_hint.visible = (
-		car.braking_line_enabled and absf(car.position.x) < 12.0
+		not region and car.braking_line_enabled and absf(car.position.x) < 12.0
 		and car.position.z < -2180.0 and kph > 85.0
 	)
 
@@ -77,6 +111,12 @@ func _build_header() -> void:
 	title.add_child(_label("REDLINE", 33, ACCENT))
 	_car_name = _label("TEST TRACK  /  IGNITION", 16, CREAM)
 	title.add_child(_car_name)
+	var notice := _box_at(Control.PRESET_CENTER_TOP, Vector2(-180, 23), Vector2(360, 52))
+	_notice = _label("", 20, CREAM)
+	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	notice.add_child(_notice)
+	_notice_panel = notice.get_parent()
+	_notice_panel.hide()
 	_brake_hint = _label("BRAKE  ·  END OF STRAIGHT", 23, ACCENT)
 	_brake_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_brake_hint.position += Vector2(-155, 24)
@@ -84,7 +124,7 @@ func _build_header() -> void:
 
 
 func update_car_name(name: String) -> void:
-	_car_name.text = "TEST TRACK  /  " + name.to_upper()
+	_car_name.text = ("CINDER COAST  /  " if region else "TEST TRACK  /  ") + name.to_upper()
 	_rpm.max_value = car.rpm_limit
 
 
@@ -112,7 +152,10 @@ func _build_gauges() -> void:
 
 	var hints := _box_at(Control.PRESET_BOTTOM_LEFT, Vector2(22, -98), Vector2(570, 76))
 	hints.add_child(_label("WASD DRIVE   R REVERSE   V THIRD PERSON   C VIEW   T RESET", 15, CREAM))
-	hints.add_child(_label("F2 TELEMETRY   ESC STATIONS & OPTIONS", 14, MUTED))
+	var secondary := "F2 TELEMETRY   ESC STATIONS & OPTIONS"
+	if region:
+		secondary = "M MAP   F2 TELEMETRY   ESC OPTIONS"
+	hints.add_child(_label(secondary, 14, MUTED))
 
 
 func _build_debug() -> void:
@@ -159,19 +202,17 @@ func _build_pause() -> void:
 	var options := VBoxContainer.new()
 	options.add_theme_constant_override("separation", 7)
 	panel.add_child(options)
-	options.add_child(_label("TEST TRACK OPTIONS", 26, CREAM))
+	options.add_child(_label("CINDER COAST OPTIONS" if region else "TEST TRACK OPTIONS", 26, CREAM))
 	_resume = _button(options, "Resume", func() -> void: _set_paused.call_deferred(false))
-	_station = OptionButton.new()
-	for station_name in TrackStations.NAMES:
-		_station.add_item(station_name)
-	options.add_child(_station)
+	if region:
+		_button(options, "Map and fast travel", _open_map)
+	else:
+		_add_stations(options)
 	_view = OptionButton.new()
 	for camera_name in camera.CAMERA_NAMES:
 		_view.add_item(camera_name)
 	_view.item_selected.connect(camera.set_mode)
 	options.add_child(_view)
-	var station_button := _button(options, "Start at selected station", _start_station)
-	station_button.name = "StartStation"
 	var gear_mode := OptionButton.new()
 	for label in ["Automatic", "Sequential  Q/E • LB/RB", "Manual  X • □/X clutch"]:
 		gear_mode.add_item(label)
@@ -181,7 +222,8 @@ func _build_pause() -> void:
 	_add_assist(options, "Traction control", car.traction_enabled, "traction_enabled")
 	_add_assist(options, "Stability control", car.stability_enabled, "stability_enabled")
 	_add_assist(options, "Steering assist", car.steering_assist, "steering_assist")
-	_add_assist(options, "Braking line", car.braking_line_enabled, "braking_line_enabled")
+	if not region:
+		_add_assist(options, "Braking line", car.braking_line_enabled, "braking_line_enabled")
 	_add_assist(options, "Light damage", car.damage_enabled, "damage_enabled")
 	var rumble := CheckButton.new()
 	rumble.text = "Controller vibration"
@@ -198,6 +240,29 @@ func _build_pause() -> void:
 	_button(options, "Garage / Part Lab", _return_to_garage)
 	_button(options, "Return to title", _return_to_title)
 	_pause.hide()
+
+
+func _add_stations(options: VBoxContainer) -> void:
+	_station = OptionButton.new()
+	for station_name in TrackStations.NAMES:
+		_station.add_item(station_name)
+	options.add_child(_station)
+	var station_button := _button(options, "Start at selected station", _start_station)
+	station_button.name = "StartStation"
+
+
+func _open_map() -> void:
+	_pause.hide()
+	_set_map(true)
+
+
+func _set_map(open: bool) -> void:
+	get_tree().paused = open
+	if open:
+		get_parent().stop_feedback()
+		_map_menu.present()
+	else:
+		_map_menu.hide()
 
 
 func _start_station() -> void:
@@ -226,7 +291,8 @@ func _set_paused(paused: bool) -> void:
 	_pause.visible = paused
 	if paused:
 		get_parent().stop_feedback()
-		_station.select(get_parent().station)
+		if _station != null:
+			_station.select(get_parent().station)
 		_view.select(camera.mode)
 		_resume.grab_focus()
 

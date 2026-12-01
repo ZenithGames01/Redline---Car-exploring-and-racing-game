@@ -9,3 +9,5 @@ REDLINE is a ZenithGames01 project. Source code and documentation are MIT licens
 The project uses no third-party models, textures, sounds or music. Record each future external asset with its source URL, author, license, local path and any edits before importing it. Confirm provenance for any Blender file shared for the project before including it in a redistributed build.
 
 The Ignition prototype coupe and the procedural Test Track are original REDLINE assets created for this project. See the Blender source and generator in the repository.
+
+Harbor City, Switchback Pass, the cargo gantry and the street lamp are original REDLINE assets. The Blender sources and procedural road and terrain generators are included in the repository.

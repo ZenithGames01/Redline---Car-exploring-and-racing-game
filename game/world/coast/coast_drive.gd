@@ -1,0 +1,118 @@
+extends DrivingSession
+
+const ATMOSPHERE := preload("res://world/coast/coast_daylight.gd")
+
+var route := CoastRoute.new()
+var progress := CoastProgress.new()
+var district := "Harbor City"
+var clock_hour := 17.1
+
+var _last_garage := 0
+var _visit_tick := 0.0
+var _save_pending := false
+var _sun: DirectionalLight3D
+var _headlights: SpotLight3D
+var _daylight: RefCounted
+
+@onready var land: Node3D = $Land
+
+
+func _ready() -> void:
+	super()
+	car.collision_mask |= 4
+	progress.load_from()
+	land.build(route)
+	land.stream_at(car.position)
+	for index in range(4):
+		var driver := CoastTraffic.new()
+		var tint: Color = [Color("#b26d41"), Color("#6b8d9b"), Color("#877798"), Color("#d0c5a6")][index]
+		driver.configure(land.kit, tint, 55.0 + index * 173.0, 7.2 + float(index) * 0.95)
+		add_child(driver)
+	_daylight = ATMOSPHERE.new()
+	_sun = $CoastSun
+	_headlights = SpotLight3D.new()
+	_headlights.position = Vector3(0, 0.06, -1.97)
+	_headlights.rotation_degrees.x = -6.0
+	_headlights.spot_range = 64.0
+	_headlights.spot_angle = 35.0
+	_headlights.spot_attenuation = 0.9
+	_headlights.light_color = Color("#ffe7d1")
+	car.add_child(_headlights)
+	_set_clock()
+	_update_progress()
+	$Hud.setup_region(self)
+	print_verbose("REDLINE Cinder Coast ready")
+
+
+func _physics_process(delta: float) -> void:
+	super(delta)
+	land.stream_at(car.position)
+	clock_hour = fposmod(clock_hour + delta * 24.0 / 720.0, 24.0)
+	_visit_tick += delta
+	if _visit_tick >= 0.24:
+		_visit_tick = 0.0
+		_set_clock()
+		_update_progress()
+
+
+func spawn_pose() -> Transform3D:
+	var spawn: Transform3D = route.sites[_last_garage]["pose"]
+	if _last_garage == 0:
+		spawn.origin = CoastRoute.START
+	return spawn
+
+
+func travel_to(index: int) -> bool:
+	if index < 0 or index >= route.sites.size():
+		return false
+	var site := route.sites[index]
+	if not site["garage"] or not progress.discovered.has(site["id"]):
+		return false
+	_last_garage = index
+	_reset_car()
+	$Hud.notify_discovery("Arriving at " + site["name"])
+	return true
+
+
+func _update_progress() -> void:
+	district = "Switchback Pass" if car.position.z < CoastRoute.HARBOR_LIMIT else "Harbor City"
+	if car.position.y < -4.0 or car.position.y > 240.0:
+		return
+	if progress.explore(car.position):
+		_queue_save()
+	for index in range(route.sites.size()):
+		var site := route.sites[index]
+		if car.position.distance_to(site["position"]) > 12.0:
+			continue
+		if bool(site["garage"]):
+			_last_garage = index
+		if progress.discovered.has(site["id"]):
+			continue
+		progress.discovered[site["id"]] = true
+		$Hud.notify_discovery("Discovered · " + site["name"])
+		_queue_save()
+
+
+func _queue_save() -> void:
+	if _save_pending:
+		return
+	_save_pending = true
+	get_tree().create_timer(0.75).timeout.connect(_save)
+
+
+func _save() -> void:
+	_save_pending = false
+	if progress.save_to() != OK:
+		$Hud.notify_discovery("Discovery saved for this drive")
+
+
+func _exit_tree() -> void:
+	if _save_pending:
+		progress.save_to()
+
+
+func _set_clock() -> void:
+	_daylight.apply(clock_hour, _sun, $WorldEnvironment.environment)
+	_headlights.light_energy = lerpf(6.4, 0.0, smoothstep(0.08, 0.75, _sun.light_energy))
+	_headlights.visible = _headlights.light_energy > 0.01
+	land.set_night(_sun.light_energy < 0.55)

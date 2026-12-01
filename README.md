@@ -16,6 +16,12 @@ godot --path game --editor
 
 Press **F6** to run the open scene or **F5** to run the project. You can also run the main scene directly with `godot --path game`. On Windows, import `game/project.godot` through the Godot project manager.
 
+## Explore Cinder Coast
+
+Choose **Explore Cinder Coast** on the title screen or in **Garage / Part Lab** to take your current build out of Harbor Garage. Follow the amber center line toward **Switchback Pass**. Drive close to signs to register the two roadside markers and unlock the mountain garages.
+
+Press **M** or **Back / View** for the map. Roads appear as you explore. Select a discovered garage to fast travel, or press **T** to reset at your last garage. Discovery and explored map cells save separately from your car build. From the command line, use `-- --cinder-coast` to launch free roam.
+
 ## Drive the Test Track
 
 Select **Drive the Test Track** to start in Third Person behind the car. The acceleration lane, skidpad and slalom, banked turn, jump, and surface road are marked with trackside signs.
