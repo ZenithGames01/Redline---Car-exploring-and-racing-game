@@ -5,7 +5,7 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
-    branches: [main, feature/driving-core, feature/car-parts]
+    branches: [main, feature/driving-core, feature/car-parts, feature/modular-car-art]
 
 permissions:
   contents: read
@@ -59,7 +59,10 @@ jobs:
           build/linux/redline.x86_64 --headless --verbose --quit-after 30 -- --garage 2>&1 |
             tee build/garage-smoke.log
           grep -F 'REDLINE Garage ready' build/garage-smoke.log
-          if grep -E 'SCRIPT ERROR:|^ERROR:' build/{linux,garage}-smoke.log; then exit 1; fi
+          build/linux/redline.x86_64 --headless --verbose --quit-after 60 -- --cinder-coast 2>&1 |
+            tee build/coast-smoke.log
+          grep -F 'REDLINE Cinder Coast ready' build/coast-smoke.log
+          if grep -E 'SCRIPT ERROR:|^ERROR:' build/{linux,garage,coast}-smoke.log; then exit 1; fi
           for platform in linux windows; do
             cp LICENSE README.md docs/CREDITS.md "build/$platform/"
           done
@@ -80,14 +83,14 @@ jobs:
         with:
           name: redline-${{ github.run_id }}-desktop
           path: desktop
-      - name: Launch the exported Test Track
+      - name: Launch the exported Cinder Coast
         shell: pwsh
         run: |
           Expand-Archive desktop/redline-windows-x86_64.zip -DestinationPath windows-build
           Push-Location windows-build
           $game = Start-Process -FilePath .\redline.exe -PassThru -ArgumentList @(
             '--headless', '--verbose', '--quit-after', '60',
-            '--log-file', 'windows-smoke.log', '--', '--test-track'
+            '--log-file', 'windows-smoke.log', '--', '--cinder-coast'
           )
           if (-not $game.WaitForExit(30000)) {
             Stop-Process -Id $game.Id
@@ -95,7 +98,7 @@ jobs:
           }
           if ($game.ExitCode -ne 0) { throw "REDLINE exited with code $($game.ExitCode)" }
           $log = Get-Content windows-smoke.log -Raw
-          if ($log -notmatch 'REDLINE Test Track ready') { throw 'Test Track did not start' }
+          if ($log -notmatch 'REDLINE Cinder Coast ready') { throw 'Cinder Coast did not start' }
           if ($log -match '(?m)^(SCRIPT )?ERROR:') { throw $log }
-          Write-Host 'PASS exported Windows Test Track started without engine errors'
+          Write-Host 'PASS exported Windows Cinder Coast started without engine errors'
           Pop-Location

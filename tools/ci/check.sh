@@ -27,3 +27,4 @@ run_godot --disable-render-loop --fixed-fps 120 \
   --script "$repo_root/tests/garage_checks.gd"
 python3 tools/blender/validate_exports.py
 run_godot --disable-render-loop --fixed-fps 120 --script "$repo_root/tests/art_checks.gd"
+run_godot --disable-render-loop --fixed-fps 120 --script "$repo_root/tests/coast_checks.gd"

@@ -43,3 +43,12 @@ blender -b --factory-startup --disable-autoexec -t 6 --python-exit-code 1 \
 ```
 
 The script replaces those two prototype assets. Use the modular roster command to rebuild the cars used in the current game.
+
+
+## Harbor City kit
+
+The cargo gantry and street lamp are Blender meshes at meter scale. Their editable source is `art/blender/harbor_props.blend`. Use this command from the checkout root to rebuild the source and the two runtime GLBs:
+
+    blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python tools/blender/build_harbor_props.py
+
+The main pass uses smooth spline road strips with joined markings and solid rail segments. The same material and geometry helpers build the street grid, slabs, side streets, curbs and the tunnel. Detail cells group windows, lamps, cargo and foliage. The terrain, skyline and all road collision stay loaded when detail cells attach or detach.

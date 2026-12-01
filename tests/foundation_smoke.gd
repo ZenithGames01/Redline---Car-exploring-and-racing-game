@@ -17,7 +17,8 @@ func _verify() -> void:
 
 	var drive := current_scene.get_node_or_null("Card/Drive") as Button
 	var quit_button := current_scene.get_node_or_null("Card/Quit") as Button
-	_check("title opens with Drive focused", drive != null and drive.has_focus())
+	var explore := current_scene.get_node_or_null("Card/Explore") as Button
+	_check("title opens with Explore Cinder Coast focused", explore != null and explore.has_focus())
 	_check("Quit action connected", quit_button != null and quit_button.pressed.has_connections())
 	if drive == null or not drive.pressed.has_connections():
 		quit(1)

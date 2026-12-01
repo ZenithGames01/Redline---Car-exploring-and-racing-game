@@ -79,6 +79,8 @@ func _build_header(layout: VBoxContainer) -> void:
 	title.size_flags_horizontal = SIZE_EXPAND_FILL
 	header.add_child(title)
 	_add_button(header, "Back to title", _back_to_title)
+	var explore := _add_button(header, "Explore Cinder Coast", _explore)
+	explore.name = "ExploreCoast"
 	var drive := _add_button(header, "Drive this build", _drive)
 	drive.add_theme_color_override("font_color", ACCENT)
 
@@ -321,6 +323,11 @@ func _save() -> void:
 func _drive() -> void:
 	_save()
 	get_tree().change_scene_to_file("res://world/test_track.tscn")
+
+
+func _explore() -> void:
+	_save()
+	get_tree().change_scene_to_file("res://world/coast/cinder_coast.tscn")
 
 
 func _back_to_title() -> void:

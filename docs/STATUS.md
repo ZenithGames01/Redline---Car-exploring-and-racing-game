@@ -103,8 +103,25 @@ All four aero pieces are between 108 and 540 triangles. The shell switches at 32
 
 The first bake hit a decimation issue that left dark corners on the distant shells. The generator now simplifies geometry before baking. The stock Ignition still reached 100 km/h in 5.79 s and stopped in 38.38 m after the convex collision swap. The jump and banked-turn camera checks and all three wall impact tests passed. See [Art pipeline](ART_PIPELINE.md).
 
+## Phase 4 · Cinder Coast first route
+
+- [x] Open a connected Harbor City street grid, docks, tunnel and mountain road in free roam.
+- [x] Carry the active garage build into Cinder Coast with Third Person as the default.
+- [x] Add three garage stops, including two mountain pull-offs, and two roadside markers.
+- [x] Reveal the map as the player drives. Save discoveries and enable fast travel to visited garages.
+- [x] Cycle daylight and turn on headlamps and streetlights at night.
+- [x] Add four traffic vehicles with varied speeds, lane following, obstacle braking and physical contact.
+- [x] Stream local street and hillside detail by 128 m cells.
+- [ ] Profile transitions and night lighting on target hardware. Road collision, terrain and skyline stay resident in this first route.
+
+### Phase 4 playtest
+
+The scripted route starts at the title and drives continuously from Harbor Garage to Signal Point with ordinary throttle and steering. It reaches 135.3 m elevation and visits all five discovery sites, including both markers. It also scans asphalt support across all three lane positions, slows a traffic car for an obstacle, checks the day/night cycle, fast travels in both directions, and reloads the saved map. A separate step drives the selected Rook out of Garage / Part Lab with its wing attached.
+
+For the visual pass, the Linux renderer was exercised at 1280×720 on a software virtual display. This verifies scene presentation. Performance on a mid-range gaming PC and physical controller play still need hardware.
+
 ### Next
 
-1. Build Harbor City's reusable road, curb and barrier kit.
-2. Connect the harbor route and the first mountain road for free roam.
-3. Add discovery, traffic and the map, then measure road and streaming transitions.
+1. Playtest the new route and profile chunk transitions at target resolution.
+2. Add the first Harbor sprint and Switchback hill climb using the Phase 5 event framework.
+3. Expand the region around the first two districts as campaign content needs it.
