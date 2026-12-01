@@ -1,5 +1,8 @@
 extends Node3D
 
+const INTERIOR_MASK := 1 << 18
+const EXTERIOR_MASK := 1 << 19
+
 const SHELL := preload("res://assets/ignition_prototype.glb")
 
 var _car: RedlineCar
@@ -14,6 +17,9 @@ func _ready() -> void:
 	_shell.rotation.y = PI
 	_shell.position.y = -0.72
 	add_child(_shell)
+	var glass := _shell.get_node("car_ignition_cabin") as MeshInstance3D
+	glass.layers = EXTERIOR_MASK
+	_build_cockpit()
 
 	var rubber := _finish(Color("#171821"), 0.0, 0.89)
 	var alloy := _finish(Color("#939fac"), 0.76, 0.32)
@@ -52,6 +58,45 @@ func _process(_delta: float) -> void:
 	var bumper := _shell.get_node_or_null("car_ignition_splitter") as Node3D
 	if bumper != null:
 		bumper.rotation.z = _car.damage * 0.19
+
+
+func _build_cockpit() -> void:
+	var dash := _finish(Color("#222731"), 0.0, 0.85)
+	var trim := _finish(Color("#313740"), 0.15, 0.48)
+	_cockpit_box(Vector3(1.32, 0.12, 0.29), Vector3(0, 0.12, -0.68), dash)
+	_cockpit_box(Vector3(0.38, 0.12, 0.13), Vector3(-0.32, 0.20, -0.57), trim)
+	_cockpit_box(Vector3(1.22, 0.055, 0.08), Vector3(0, 0.58, -0.39), trim)
+	for side in [-1.0, 1.0]:
+		var pillar := _cockpit_box(
+			Vector3(0.069, 0.49, 0.069), Vector3(side * 0.61, 0.36, -0.57), trim
+		)
+		pillar.rotation.x = 0.66
+
+	var rim := TorusMesh.new()
+	rim.inner_radius = 0.124
+	rim.outer_radius = 0.153
+	rim.rings = 24
+	rim.ring_segments = 10
+	var steering_wheel := MeshInstance3D.new()
+	steering_wheel.mesh = rim
+	steering_wheel.position = Vector3(-0.32, 0.22, -0.36)
+	steering_wheel.rotation.x = PI * 0.44
+	steering_wheel.layers = INTERIOR_MASK
+	steering_wheel.material_override = dash
+	add_child(steering_wheel)
+	_cockpit_box(Vector3(0.24, 0.032, 0.031), steering_wheel.position, trim)
+
+
+func _cockpit_box(size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:
+	var model := BoxMesh.new()
+	model.size = size
+	var visual := MeshInstance3D.new()
+	visual.mesh = model
+	visual.position = at
+	visual.layers = INTERIOR_MASK
+	visual.material_override = material
+	add_child(visual)
+	return visual
 
 
 func _finish(color: Color, metallic: float, roughness: float) -> StandardMaterial3D:

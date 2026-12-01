@@ -84,25 +84,28 @@ func _surface_lanes() -> void:
 		_ground(key, Vector3(25, 0.31, 36), Vector3(76, -0.17, distance), shades[index])
 		_sign(key.replace("_", " ").to_upper(), Vector3(93, 0, distance + 12), shades[index])
 	_ground("asphalt", Vector3(26, 0.34, 30), Vector3(76, -0.17, -145), ASPHALT)
-	var jump := _ground("concrete", Vector3(6.8, 0.38, 9.0), Vector3(103, 0.94, -128), RED)
+	_ground("concrete", Vector3(12, 0.34, 98), Vector3(103, -0.14, -165), CONCRETE)
+	var jump := _ground("concrete", Vector3(6.8, 0.38, 9.0), Vector3(103, 0.93, -128), RED)
 	jump.rotation.x = deg_to_rad(13.0)
 	_sign("03  /  SURFACE ROAD  →", Vector3(76, 0, -121), Color("#374956"))
 	_sign("JUMP", Vector3(110, 0, -121), RED)
 
 
 func _banked_turn() -> void:
-	var center := Vector3(-67, 0, -129)
-	_ground("asphalt", Vector3(74, 0.34, 18), Vector3(-42, -0.17, -129), ASPHALT)
+	var center := TrackStations.BANK_CENTER
+	_ground("asphalt", Vector3(34, 0.34, 18), Vector3(-14, -0.17, -93), ASPHALT)
 	var points := PackedVector3Array()
 	const STEPS := 40
 	for index in range(STEPS):
 		var start := TAU * index / STEPS
 		var end := TAU * (index + 1) / STEPS
-		var inner_a := center + Vector3(cos(start) * 28, -0.08, sin(start) * 28)
-		var inner_b := center + Vector3(cos(end) * 28, -0.08, sin(end) * 28)
-		var outer_a := center + Vector3(cos(start) * 41, 2.6, sin(start) * 41)
-		var outer_b := center + Vector3(cos(end) * 41, 2.6, sin(end) * 41)
-		points.append_array(PackedVector3Array([inner_a, outer_a, outer_b, inner_a, outer_b, inner_b]))
+		var inner_a := _bank_point(center, start, TrackStations.BANK_INNER, -0.08)
+		var inner_b := _bank_point(center, end, TrackStations.BANK_INNER, -0.08)
+		var outer_a := _bank_point(center, start, TrackStations.BANK_OUTER, 2.6)
+		var outer_b := _bank_point(center, end, TrackStations.BANK_OUTER, 2.6)
+		points.append_array(PackedVector3Array([
+			inner_a, outer_a, outer_b, inner_a, outer_b, inner_b,
+		]))
 	var mesh := ImmediateMesh.new()
 	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _material(ASPHALT))
 	for vertex in points:
@@ -121,7 +124,13 @@ func _banked_turn() -> void:
 	collider.shape = shape
 	body.add_child(collider)
 	add_child(body)
+	var entry := _ground("asphalt", Vector3(9, 0.35, 29), Vector3(-33, 0.50, -108), ASPHALT)
+	entry.rotation.x = deg_to_rad(3.1)
 	_sign("04  /  BANKED TURN", Vector3(-31, 0, -116), Color("#313946"))
+
+
+func _bank_point(center: Vector3, angle: float, radius: float, height: float) -> Vector3:
+	return center + Vector3(cos(angle) * radius, height, sin(angle) * radius)
 
 
 func _facility() -> void:

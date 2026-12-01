@@ -87,7 +87,7 @@ func _integrate_forces(state: PhysicsDirectBodyState3D) -> void:
 	var brake := controls.brake
 	if controls.reverse and gear > 0:
 		brake = 1.0
-	if controls.throttle > 0.1 and gear < 0 and speed < -1.0:
+	if controls.throttle > 0.1 and gear < 0:
 		brake = maxf(brake, controls.throttle)
 
 	_sample_contacts(state)
@@ -114,7 +114,7 @@ func _update_drivetrain(dt: float) -> void:
 	var driven_speed := absf(_driven_spin())
 	var ratio := absf(_ratio() * final_drive)
 	var shaft_rpm := driven_speed * ratio * 60.0 / TAU
-	var gas := controls.throttle if gear > 0 else float(controls.reverse)
+	var gas := _throttle_request()
 	if _shift_delay == 0.0:
 		if gear > 0 and controls.reverse and absf(speed) < 0.9:
 			gear = -1
@@ -125,6 +125,9 @@ func _update_drivetrain(dt: float) -> void:
 
 	var slip_rpm := lerpf(RPM_IDLE, 2800.0, gas)
 	var target := maxf(shaft_rpm, slip_rpm)
+	if gearbox == Gearbox.MANUAL:
+		var free_rpm := lerpf(RPM_IDLE, RPM_LIMIT - 250.0, gas)
+		target = lerpf(target, free_rpm, controls.clutch)
 	rpm = lerpf(rpm, clampf(target, RPM_IDLE, RPM_LIMIT + 350.0), minf(1.0, 13.0 * dt))
 	var engagement := clampf(0.48 + absf(speed) * 0.16, 0.0, 1.0)
 	if gearbox == Gearbox.MANUAL:
@@ -148,7 +151,7 @@ func _select_forward_gear(shaft_rpm: float) -> void:
 			next += 1
 		elif shaft_rpm < 2700.0 and gear > 1:
 			next -= 1
-	else:
+	elif gearbox == Gearbox.SEQUENTIAL or controls.clutch >= 0.8:
 		next = clampi(gear + controls.shift, 1, RATIOS.size())
 	if next != gear:
 		gear = next
@@ -211,8 +214,14 @@ func _apply_wheels(state: PhysicsDirectBodyState3D, brake: float) -> void:
 		wheel.step(state, self, output[index], braking)
 
 
+func _throttle_request() -> float:
+	if gear < 0:
+		return float(controls.reverse and controls.throttle < 0.1) * (1.0 - controls.brake)
+	return controls.throttle * float(not controls.reverse) * (1.0 - controls.brake)
+
+
 func _axle_torques() -> Array[float]:
-	var throttle := controls.throttle if gear > 0 else float(controls.reverse)
+	var throttle := _throttle_request()
 	if gear < 0:
 		throttle *= 1.0 - smoothstep(7.0, 12.0, absf(speed))
 	if traction_enabled:

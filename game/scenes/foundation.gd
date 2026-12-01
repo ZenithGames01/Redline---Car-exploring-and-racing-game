@@ -2,7 +2,10 @@ extends CenterContainer
 
 
 func _ready() -> void:
-	%Drive.grab_focus()
+	if "--test-track" in OS.get_cmdline_user_args():
+		_on_drive_pressed.call_deferred()
+	else:
+		%Drive.grab_focus()
 
 
 func _on_quit_pressed() -> void:

@@ -20,6 +20,7 @@ var _graph: Control
 var _rpm: ProgressBar
 var _pause: CenterContainer
 var _resume: Button
+var _station: OptionButton
 var _sample_timer := 0.0
 
 
@@ -54,7 +55,7 @@ func _process(delta: float) -> void:
 	_rpm.value = car.rpm
 	_info.text = "%s  /  %s\nDamage %d%%   •   Boost %d kPa" % [
 		camera.CAMERA_NAMES[camera.mode],
-		_sector(), roundi(car.damage * 100.0), roundi(car.boost * 100.0),
+		TrackStations.NAMES[get_parent().station], roundi(car.damage * 100.0), roundi(car.boost * 100.0),
 	]
 	_brake_hint.visible = (
 		car.braking_line_enabled and absf(car.position.x) < 12.0
@@ -67,17 +68,6 @@ func _process(delta: float) -> void:
 		_graph.sample(kph, car.rpm)
 		if _debug.visible:
 			_refresh_telemetry()
-
-
-func _sector() -> String:
-	var position := car.position
-	if position.x < -23.0 and absf(position.z + 130.0) < 61.0:
-		return "Banked turn"
-	if position.x > 60.0 and position.z < -150.0:
-		return "Surface road"
-	if position.x > 23.0:
-		return "Handling pad"
-	return "Acceleration lane"
 
 
 func _build_header() -> void:
@@ -114,7 +104,7 @@ func _build_gauges() -> void:
 
 	var hints := _box_at(Control.PRESET_BOTTOM_LEFT, Vector2(22, -98), Vector2(508, 76))
 	hints.add_child(_label("WASD DRIVE   R REVERSE   C CAMERA   T RESET", 15, CREAM))
-	hints.add_child(_label("F2 TELEMETRY   ESC OPTIONS  •  GAMEPAD SUPPORTED", 14, MUTED))
+	hints.add_child(_label("F2 TELEMETRY   ESC STATIONS & OPTIONS", 14, MUTED))
 
 
 func _build_debug() -> void:
@@ -163,6 +153,11 @@ func _build_pause() -> void:
 	panel.add_child(options)
 	options.add_child(_label("TEST TRACK OPTIONS", 26, CREAM))
 	_resume = _button(options, "Resume", func() -> void: _set_paused.call_deferred(false))
+	_station = OptionButton.new()
+	for station_name in TrackStations.NAMES:
+		_station.add_item(station_name)
+	options.add_child(_station)
+	_button(options, "Start at selected station", _start_station)
 	var gear_mode := OptionButton.new()
 	for label in ["Automatic", "Sequential  Q/E • LB/RB", "Manual  X • □/X clutch"]:
 		gear_mode.add_item(label)
@@ -174,6 +169,11 @@ func _build_pause() -> void:
 	_add_assist(options, "Steering assist", car.steering_assist, "steering_assist")
 	_add_assist(options, "Braking line", car.braking_line_enabled, "braking_line_enabled")
 	_add_assist(options, "Light damage", car.damage_enabled, "damage_enabled")
+	var rumble := CheckButton.new()
+	rumble.text = "Controller vibration"
+	rumble.button_pressed = get_parent().rumble_enabled
+	rumble.toggled.connect(_set_rumble)
+	options.add_child(rumble)
 	options.add_child(_label("Driving realism   Arcade → Simulation", 16, MUTED))
 	var realism := HSlider.new()
 	realism.max_value = 1.0
@@ -185,6 +185,17 @@ func _build_pause() -> void:
 	_pause.hide()
 
 
+func _start_station() -> void:
+	get_parent().select_station(_station.selected)
+	_set_paused.call_deferred(false)
+
+
+func _set_rumble(enabled: bool) -> void:
+	get_parent().rumble_enabled = enabled
+	if not enabled:
+		get_parent().stop_rumble()
+
+
 func _return_to_title() -> void:
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://scenes/foundation.tscn")
@@ -194,6 +205,8 @@ func _set_paused(paused: bool) -> void:
 	get_tree().paused = paused
 	_pause.visible = paused
 	if paused:
+		get_parent().stop_rumble()
+		_station.select(get_parent().station)
 		_resume.grab_focus()
 
 
