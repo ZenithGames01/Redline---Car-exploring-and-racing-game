@@ -1,0 +1,60 @@
+name: REDLINE CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          lfs: true
+          persist-credentials: false
+      - name: Install lint and Godot
+        run: |
+          python3 -m venv "$RUNNER_TEMP/redline-lint"
+          "$RUNNER_TEMP/redline-lint/bin/pip" install -r tools/ci/requirements.txt
+          bash tools/ci/install_godot.sh "$RUNNER_TEMP/redline-godot"
+          echo "$RUNNER_TEMP/redline-godot" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/redline-lint/bin" >> "$GITHUB_PATH"
+      - name: Lint, import, and test
+        run: bash tools/ci/check.sh
+
+  export-desktop:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          lfs: true
+          persist-credentials: false
+      - name: Install Godot and export templates
+        run: bash tools/ci/install_godot.sh "$RUNNER_TEMP/redline-godot" --templates
+      - name: Export Desktop builds
+        run: |
+          mkdir -p build/{linux,windows}
+          godot="$RUNNER_TEMP/redline-godot/godot"
+          "$godot" --headless --path game --editor --import
+          "$godot" --headless --path game --export-release Linux
+          "$godot" --headless --path game --export-release "Windows Desktop"
+          test -s build/linux/redline.x86_64
+          test -s build/windows/redline.exe
+          build/linux/redline.x86_64 --headless --quit-after 5
+          (cd build/linux && zip ../redline-linux-x86_64.zip redline.x86_64)
+          (cd build/windows && zip ../redline-windows-x86_64.zip redline.exe)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: redline-${{ github.ref_name }}-desktop
+          path: build/*.zip
+          if-no-files-found: error

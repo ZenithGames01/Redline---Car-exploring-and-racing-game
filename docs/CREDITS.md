@@ -1,0 +1,9 @@
+# Credits
+
+REDLINE is a ZenithGames01 project. Source code and documentation are MIT licensed. Rights to original visual assets and audio are reserved by their authors unless a specific asset entry grants other terms.
+
+| Item | Source | License |
+| --- | --- | --- |
+| Godot Engine and its bundled resources | [Godot Engine](https://godotengine.org/license/) | MIT for the engine. See the engine's third-party notices for bundled libraries and fonts. |
+
+The foundation adds no third-party models, textures, sounds or music. Record each future external asset with its source URL, author, license, local path and any edits before importing it. Confirm provenance for any Blender file shared for the project before including it in a redistributed build.

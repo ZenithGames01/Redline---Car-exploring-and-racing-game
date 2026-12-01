@@ -1,0 +1,13 @@
+[
+  {"id":"a1.01.dex.01","speaker":"dex","emotion":"warm","trigger":"a1.01.garage_enter","line":"The lift works if you ask it twice. The kettle works if you ask it once."},
+  {"id":"a1.01.dex.02","speaker":"dex","emotion":"quiet","trigger":"a1.01.prototype_inspected","line":"Ada left your name on the work order. I never moved it."},
+  {"id":"a1.02.rina.01","speaker":"rina","emotion":"focused","trigger":"a1.02.start","line":"Docks are clear. Brake at the blue gate and give the tires a moment to take a set."},
+  {"id":"a1.04.ada.01","speaker":"ada","emotion":"thoughtful","trigger":"a1.04.note_collected","line":"The left front read hot on my gauge. The league screen said it was getting cooler. I ran it again."},
+  {"id":"a1.05.inez.01","speaker":"inez","emotion":"dry","trigger":"a1.05.start","line":"Yellow paint gets slick under the tunnel. I'll wave when you find out."},
+  {"id":"a2.02.kenji.01","speaker":"kenji","emotion":"guarded","trigger":"a2.02.finish","line":"You picked up the throttle by the marker. Did you see something I missed?"},
+  {"id":"a3.02.mara.01","speaker":"mara","emotion":"focused","trigger":"a3.02.setup","line":"Keep the old gearing sheet. We'll need one of those numbers to figure out what we traded."},
+  {"id":"a4.01.dex.01","speaker":"dex","emotion":"ashamed","trigger":"a4.01.missing_drop","line":"The lease agent asked where we'd be. I thought if I answered, he'd give us another month."},
+  {"id":"a5.01.ada.01","speaker":"ada","emotion":"relieved","trigger":"a5.01.call","line":"I heard the run through the tunnel. You still lift early for the blue gate. Good."},
+  {"id":"a5.04.ada.01","speaker":"ada","emotion":"warm","trigger":"a5.04.restoration_drive","line":"I'll hold the map. Pick a road you haven't driven."},
+  {"id":"a5.04.rina.01","speaker":"rina","emotion":"hopeful","trigger":"a5.04.cooperative_drive","line":"I've got six sets of headlights in the mirror. Leave the bay door up."}
+]

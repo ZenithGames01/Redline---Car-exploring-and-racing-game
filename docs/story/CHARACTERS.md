@@ -1,0 +1,15 @@
+# Characters
+
+| Character | Want and pressure | Voice and arc | Use in play |
+| --- | --- | --- | --- |
+| Player | Keep the garage and find out why Ada left. Their first asset is a car that barely runs. | Concise questions and practical choices. Learns when to trust people and when to trust measurements. | Name and pronoun options, race progression, garage ownership and the Prototype choice. |
+| Ada Voss | Protect the people who helped collect evidence and get it on the record. | Talks in observations. A scar on a brake rotor can be an entire lesson. Leaves recordings that fit the road they describe. | Lap notes teach driving or tuning and form a trail. Returns for the closing act. |
+| Marcus Hale | Keep league control and finish the season with a sponsorable spectacle. | Smooth, direct and quick to offer a convenient compromise. His last offer gives up the championship to save the exclusive rules. | Rival at the Finals. His clean, mechanical line rewards consistency under pressure. |
+| Kenji “Drift King” Aoki | Protect his mountain record and his crew's grid spot. | Short, dry responses. Opens up while comparing driving lines. | Leads and chases in Act 2. Later offers route notes or practice depending on the player's earlier choice. |
+| Mara Quill | Keep experimental tuning affordable for independent shops. | Numbers first, dry punch line second. Will stop a run if a safe limit drops. | Hosts dyno and heat tests. Provides a gearing or thermal setup at the Finals. |
+| Dex | Keep the garage open and make himself useful. Fears that missing rent will cost everyone the shop. | Thinks out loud and names tools after their accidents. Confesses when he learns where the leaked route led. | Shop assistant. The player chooses whether he helps the recovery by radio or keeps the garage ready. |
+| Rina | Keep events open and make sure drivers know what the organizers promised. | Clear on the radio, curious off it. Pauses before broadcasting a serious claim. | Event prompts, weather and route calls, and the final evidence broadcast. |
+| Old Tobias | Return forgotten cars to the road. | Gives directions using old structures instead of street names. | Barn find clues, Ada's delivery records, and a fallback route for the player. |
+| Inez Bell, Harbor Wolves | Keep a local night meet alive despite the permit rules. | Blunt and fair. Calls a penalty even on her own crew. | Act 1 boss. Uses a compact Morrow Finch hatchback to carry speed through Harbor's tight corners. |
+| Sev Calder, Salt Vipers | Earn the league record in a heavy drag car he can afford to maintain. | Counts shifts under his breath. Respects anyone who finishes a clean run. | Act 3 boss. Uses a Caldera Brute muscle car with a short burst window and an audible shift cue. |
+| Lin Ward, Pine Ghosts | Recover Ada's logs and preserve open access to the old forest road. | Measured and patient. Gives grip calls in widths and lengths. | Act 4 boss and mutual test on a wet rally stage. Drives a Vela Rook AWD sedan and avoids standing water. |
