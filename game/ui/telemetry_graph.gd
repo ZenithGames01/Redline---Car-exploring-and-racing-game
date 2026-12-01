@@ -8,9 +8,9 @@ var _speed := PackedFloat32Array()
 var _rpm := PackedFloat32Array()
 
 
-func sample(kph: float, rpm: float) -> void:
+func sample(kph: float, rpm: float, limit: float) -> void:
 	_speed.push_back(clampf(kph / 260.0, 0.0, 1.0))
-	_rpm.push_back(clampf(rpm / RedlineCar.RPM_LIMIT, 0.0, 1.0))
+	_rpm.push_back(clampf(rpm / limit, 0.0, 1.0))
 	if _speed.size() > MAX_SAMPLES:
 		_speed.remove_at(0)
 		_rpm.remove_at(0)
