@@ -80,6 +80,10 @@ var _reset_pending := false
 var _reset_pose := Transform3D.IDENTITY
 
 
+func _ready() -> void:
+	$Visual.fit_collision($Chassis)
+
+
 func apply_build(stats: Dictionary) -> void:
 	mass = stats["mass"]
 	base_grip = stats["grip"]
@@ -106,6 +110,7 @@ func apply_build(stats: Dictionary) -> void:
 	drive_layout = {"rear": Layout.REAR, "front": Layout.FRONT, "all": Layout.ALL}[stats["layout"]]
 	induction = induction_type(stats["induction"])
 	$Visual.apply_build(stats)
+	$Visual.fit_collision($Chassis)
 
 
 static func induction_type(kind: String) -> Induction:

@@ -5,7 +5,7 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
-    branches: [main, feature/driving-core]
+    branches: [main, feature/driving-core, feature/car-parts]
 
 permissions:
   contents: read

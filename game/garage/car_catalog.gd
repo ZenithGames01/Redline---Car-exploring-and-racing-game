@@ -135,6 +135,7 @@ func part_name(id: String) -> String:
 func stats_for(car_id: String, installed: Dictionary = {}, tune: Dictionary = {}) -> Dictionary:
 	var car := cars[car_id]
 	var stats: Dictionary = car["stats"].duplicate()
+	stats["car_id"] = car_id
 	stats["layout"] = car["layout"]
 	stats["induction"] = car["induction"]
 	stats["paint"] = car["paint"]

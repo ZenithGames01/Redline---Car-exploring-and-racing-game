@@ -25,7 +25,7 @@ The hosted Linux job ran lint, a fresh Godot import and the starter-scene smoke 
 
 ### Phase 1 playtest
 
-`PATH="$PWD/.venv/bin:$PATH" bash tools/ci/check.sh` runs lint, Godot import, nine startup and input checks, nine measured driving checks, and twenty Test Track checks. Driving tests use the same car scene as the game on a controlled asphalt surface.
+`PATH="$PWD/.venv/bin:$PATH" bash tools/ci/check.sh` runs lint, Godot import, eleven startup and input checks, nine measured driving checks, and twenty-two Test Track checks. Driving tests use the same car scene as the game on a controlled asphalt surface.
 
 | Check | Result |
 | --- | --- |
@@ -56,7 +56,7 @@ Open items by impact:
 - [x] Show what is fitted in the selected slot and confirm successful installs.
 - [x] Verify Third Person framing on the airborne ramp and banked line.
 - [ ] Playtest setup tradeoffs and competitive PI balance on longer routes.
-- [ ] Produce individual production models and sound profiles in the later art and audio passes.
+The initial sound profiles remain planned for the audio pass.
 
 ### Phase 2 playtest
 
@@ -78,10 +78,33 @@ The balance run used road sport tires, the road ECU, and a brake kit on each car
 
 The camera checks kept the car visible with a level horizon during the jump and across 960 qualifying banked-turn frames. These are scripted in-game drives. Physical controller feel still needs a playtest.
 
-The first three cars use the same placeholder shell with distinct paint and physical specifications. Part visuals cover tires, wheels, paint, body, splitter and wing. Prices are shown for comparison and installs are free in the Part Lab. The garage saves local builds without requiring a player account.
+Part visuals cover tires, wheels, paint, body, splitter and wing. Prices are shown for comparison and installs are free in the Part Lab. The garage saves local builds without requiring a player account.
+
+## Phase 3 · Modular car art complete
+
+- [x] Create separate Blender models for the Ignition coupe, Morrow Finch hatchback and Vela Rook rally sedan.
+- [x] Export three shell detail levels, editable aero sockets and separate chassis, wheel and brake hardware.
+- [x] Import four swappable aero meshes. Attach them at the corresponding mounts and retain their position across detail changes on each car.
+- [x] Add a garage view that turns toward the selected slot and animates a wing or splitter as it seats.
+- [x] Verify the Blender exports and Godot imports with automated scale, triangle count, socket and LOD checks.
+- [x] Bake ambient occlusion into all nine shell exports. Preserve the shading when aftermarket paint is installed.
+- [x] Use authored convex hulls, spinning wheels and steerable brake mounts in the garage and on the Test Track.
+- [x] Verify live wall contact, wheel and brake motion, and the driving baseline with the new art.
+
+### Phase 3 playtest
+
+| Shell | LOD0 triangles | LOD1 triangles | LOD2 triangles |
+| --- | ---: | ---: | ---: |
+| Ignition | 3,410 | 1,564 | 668 |
+| Morrow Finch | 3,294 | 1,546 | 668 |
+| Vela Rook | 3,654 | 1,612 | 668 |
+
+All four aero pieces are between 108 and 540 triangles. The shell switches at 32 m and 66 m. Wing, splitter and wheel variants stay centered at their original attachment points. Each wheel follows the raycast suspension, while its caliper steers with the hub without spinning.
+
+The first bake hit a decimation issue that left dark corners on the distant shells. The generator now simplifies geometry before baking. The stock Ignition still reached 100 km/h in 5.79 s and stopped in 38.38 m after the convex collision swap. The jump and banked-turn camera checks and all three wall impact tests passed. See [Art pipeline](ART_PIPELINE.md).
 
 ### Next
 
-1. Playtest the outside camera on jumps and banked turns with keyboard and controller.
-2. Tune each drivetrain and revisit PI bands with more measured runs.
-3. Continue Phase 2 review and prepare the three separate Blender models for Phase 3.
+1. Build Harbor City's reusable road, curb and barrier kit.
+2. Connect the harbor route and the first mountain road for free roam.
+3. Add discovery, traffic and the map, then measure road and streaming transitions.
