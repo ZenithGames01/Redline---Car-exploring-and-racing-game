@@ -10,3 +10,6 @@
 | Vertical slice grows by verified milestones | Phase 1 uses one placeholder coupe. Phases 2 and 3 prove the data and art pipelines with three cars before scaling to the 12-car slice and 40-car full game targets. |
 | CSV and JSON stay readable in Git | Data, dialogue and balance tables are reviewed as text. Git LFS handles Blender sources, model exchanges, recorded audio, and authored textures. |
 | Player-friendly progression defaults | Start with automatic shifting, stability support, automatic clutch, and mechanical damage reduced. All story paths remain available on every difficulty. |
+| Ship the three-car Cinder Coast vertical slice at v0.1.0 | The release covers the proven garage, two story acts and ten events with the Ignition, Finch, and Rook. Additional vehicles and regions are expansion work. |
+| Keep closed-course timing dry unless the mission specifies conditions | Dynamic weather affects free roam. Personal-best comparisons use a consistent surface, and the story fog descent retains its authored conditions. |
+| Use the Compatibility renderer for the photo lens | The depth-based photo effect and weather work with both desktop exports. Profile on real GPU hardware when available. |

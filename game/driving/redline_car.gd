@@ -74,6 +74,7 @@ var damage := 0.0
 var speed := 0.0
 var steer_angle := 0.0
 var draft_factor := 0.0
+var road_weather := "asphalt"
 
 var _shift_delay := 0.0
 var _clutch := 0.0

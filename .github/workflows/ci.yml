@@ -11,6 +11,7 @@ on:
       - feature/car-parts
       - feature/modular-car-art
       - feature/cinder-coast
+      - feature/coast-events
 
 permissions:
   contents: read
@@ -33,6 +34,12 @@ jobs:
           echo "$RUNNER_TEMP/redline-lint/bin" >> "$GITHUB_PATH"
       - name: Lint, import, and test
         run: bash tools/ci/check.sh
+      - name: Soak the rival driver
+        run: |
+          godot --headless --path game --disable-render-loop --fixed-fps 120 \
+            --script "${GITHUB_WORKSPACE}/tools/performance/rival_soak.gd" 2>&1 |
+            tee "$RUNNER_TEMP/rival-soak.log"
+          if grep -E '^(SCRIPT )?ERROR:' "$RUNNER_TEMP/rival-soak.log"; then exit 1; fi
       - name: Check Linux wheel adapter
         run: |
           cc -std=c17 -O2 -Wall -Wextra -Werror tools/wheel/evdev_feedback.c -o "$RUNNER_TEMP/wheel"
@@ -72,10 +79,10 @@ jobs:
           grep -F 'REDLINE Story ready' build/story-smoke.log
           if grep -E 'SCRIPT ERROR:|^ERROR:' build/{linux,garage,coast,story}-smoke.log; then exit 1; fi
           for platform in linux windows; do
-            cp LICENSE README.md docs/CREDITS.md "build/$platform/"
+            cp LICENSE README.md docs/{CREDITS,RELEASE_NOTES}.md "build/$platform/"
           done
-          (cd build/linux && zip ../redline-linux-x86_64.zip redline.x86_64 LICENSE README.md CREDITS.md)
-          (cd build/windows && zip ../redline-windows-x86_64.zip redline.exe LICENSE README.md CREDITS.md)
+          (cd build/linux && zip ../redline-linux-x86_64.zip redline.x86_64 LICENSE README.md CREDITS.md RELEASE_NOTES.md)
+          (cd build/windows && zip ../redline-windows-x86_64.zip redline.exe LICENSE README.md CREDITS.md RELEASE_NOTES.md)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: redline-${{ github.run_id }}-desktop

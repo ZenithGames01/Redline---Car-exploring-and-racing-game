@@ -11,3 +11,5 @@ The project uses no third-party models, textures, sounds or music. Record each f
 The Ignition prototype coupe and the procedural Test Track are original REDLINE assets created for this project. See the Blender source and generator in the repository.
 
 Harbor City, Switchback Pass, the cargo gantry and the street lamp are original REDLINE assets. The Blender sources and procedural road and terrain generators are included in the repository.
+
+The car loops, weather and driving effects, radio chime, and both music stems are original REDLINE audio. Build the WAV files with `python3 audio/synthesize.py`.

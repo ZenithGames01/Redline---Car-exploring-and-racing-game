@@ -32,3 +32,5 @@ run_godot --disable-render-loop --fixed-fps 120 --script "$repo_root/tests/coast
 run_godot --disable-render-loop --fixed-fps 120 --script "$repo_root/tests/event_checks.gd"
 XDG_DATA_HOME="$test_data/campaign" run_godot --disable-render-loop --fixed-fps 120 \
   --script "$repo_root/tests/campaign_checks.gd"
+
+XDG_DATA_HOME="$test_data/polish" run_godot --fixed-fps 120 --script "$repo_root/tests/polish_checks.gd"

@@ -1,6 +1,9 @@
 class_name DrivingSession
 extends Node3D
 
+const DRIVE_AUDIO := preload("res://driving/drive_audio.gd")
+
+var sound: Node
 var rumble_enabled := true
 var car_name := "Ignition"
 var _vibration_period := 0.0
@@ -15,10 +18,15 @@ func _ready() -> void:
 		car.apply_build(GarageState.stats())
 		car_name = GarageState.catalog.cars[GarageState.selected_car]["name"]
 		$Hud.update_car_name(car_name)
+	var exhaust: String = GarageState.active_build()["installed"].get("Exhaust", "")
+	var throat := 1.0 if exhaust == "exhaust_race" else (0.4 if exhaust == "exhaust_touring" else 0.0)
+	sound = DRIVE_AUDIO.new()
+	add_child(sound)
+	sound.configure(car, GarageState.selected_car, throat)
 
 
 func _physics_process(delta: float) -> void:
-	car.controls.read_controls()
+	car.controls.read_controls(Preferences.values.one_hand)
 	if Input.is_action_just_pressed("third_person"):
 		camera.set_mode(camera.THIRD_PERSON)
 	elif Input.is_action_just_pressed("camera"):

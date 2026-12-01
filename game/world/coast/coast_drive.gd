@@ -1,5 +1,6 @@
 extends DrivingSession
 
+const WEATHER := preload("res://world/coast/coast_weather.gd")
 const EVENTS := preload("res://world/events/event_session.gd")
 const ATMOSPHERE := preload("res://world/coast/coast_daylight.gd")
 
@@ -8,6 +9,7 @@ var progress := CoastProgress.new()
 var district := "Harbor City"
 var clock_hour := 17.1
 var events: Node3D
+var weather: Node
 var _traffic: Array[CoastTraffic] = []
 
 var _last_garage := 0
@@ -42,7 +44,11 @@ func _ready() -> void:
 	_headlights.spot_attenuation = 0.9
 	_headlights.light_color = Color("#ffe7d1")
 	car.add_child(_headlights)
+	weather = WEATHER.new()
+	add_child(weather)
+	weather.configure(self)
 	_set_clock()
+	weather.refresh()
 	_update_progress()
 	events = EVENTS.new()
 	add_child(events)
@@ -67,6 +73,7 @@ func _physics_process(delta: float) -> void:
 	if _visit_tick >= 0.24:
 		_visit_tick = 0.0
 		_set_clock()
+		weather.tick(0.24)
 		_update_progress()
 
 
@@ -78,6 +85,8 @@ func spawn_pose() -> Transform3D:
 
 
 func set_event_traffic(enabled: bool) -> void:
+	weather.set_event(not enabled, false)
+	sound.race_intensity = 0.0 if enabled else 1.0
 	for driver in _traffic:
 		driver.visible = enabled
 		driver.set_physics_process(enabled)
@@ -85,7 +94,13 @@ func set_event_traffic(enabled: bool) -> void:
 
 
 func set_story_fog(enabled: bool) -> void:
-	$WorldEnvironment.environment.fog_density = 0.013 if enabled else 0.00083
+	weather.set_event(events.active(), enabled)
+
+
+func preview_photo(hour: float, sky: int) -> void:
+	clock_hour = hour
+	_set_clock()
+	weather.preview(sky)
 
 
 func _reset_car() -> void:

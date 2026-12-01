@@ -16,6 +16,7 @@ var _modal: CenterContainer
 var _chapter: Label
 var _title: Label
 var _line: Label
+var _subtitle: PanelContainer
 var _wallet: Label
 var _buttons: VBoxContainer
 var _primary: Button
@@ -38,6 +39,8 @@ func configure(session: Node3D) -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_build()
+	Preferences.changed.connect(_apply_subtitles)
+	_apply_subtitles()
 	_scene_camera = Camera3D.new()
 	_scene_camera.fov = 48.0
 	coast.add_child(_scene_camera)
@@ -139,6 +142,8 @@ func _refresh_scene(beat: Dictionary) -> void:
 func _show_line() -> void:
 	var entry: Dictionary = _scene_lines[_line_index]
 	_line.text = "%s\n%s" % [entry.speaker, entry.line]
+	if entry.speaker == "Rina":
+		coast.sound.radio_chime()
 
 
 func _offer_actions(beat: Dictionary) -> void:
@@ -253,7 +258,6 @@ func _start_heat(assisted: bool) -> void:
 		heat["target"] = float(heat.target) + 35.0
 	close()
 	race.begin_story(heat)
-	coast.set_story_fog(bool(heat.get("fog", false)))
 
 
 func _record_heat() -> void:
@@ -362,7 +366,9 @@ func _build() -> void:
 	card.add_child(body)
 	_chapter = _label(body, 16, MINT)
 	_title = _label(body, 31, CREAM)
-	_line = _label(body, 19, CREAM)
+	_subtitle = PanelContainer.new()
+	body.add_child(_subtitle)
+	_line = _label(_subtitle, 19, CREAM)
 	_line.custom_minimum_size = Vector2(590, 70)
 	_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_build_identity(body)
@@ -370,6 +376,13 @@ func _build() -> void:
 	_buttons = VBoxContainer.new()
 	body.add_child(_buttons)
 	_modal.hide()
+
+
+func _apply_subtitles() -> void:
+	var size: int = [16, 19, 24][Preferences.values.subtitle_size]
+	_line.add_theme_font_size_override("font_size", size)
+	var tint := Color("#101720") if Preferences.values.subtitle_backdrop else Color.TRANSPARENT
+	_subtitle.add_theme_stylebox_override("panel", _style(tint, 6, 7))
 
 
 func _build_identity(body: VBoxContainer) -> void:
