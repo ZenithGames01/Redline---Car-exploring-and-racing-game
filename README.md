@@ -16,6 +16,27 @@ godot --path game --editor
 
 Press **F6** to run the open scene or **F5** to run the project. You can also run the main scene directly with `godot --path game`. On Windows, import `game/project.godot` through the Godot project manager.
 
+## Drive the Test Track
+
+Select **Drive the Test Track** to start in Third Person behind the car. The acceleration lane, skidpad and slalom, banked turn, jump, and surface road are marked with trackside signs.
+
+| Action | Keyboard | Gamepad |
+| --- | --- | --- |
+| Throttle, brake | W / S or ↑ / ↓ | Right / left trigger |
+| Steer | A / D or ← / → | Left stick |
+| Reverse | R | B / Circle |
+| Shift down, up | Q / E | Left / right shoulder |
+| Clutch in manual | X | X / Square |
+| Cycle camera views | C | Y / Triangle |
+| Return to Third Person | V | Right stick click |
+| Reset on grid | T | Left stick click |
+| Tire telemetry | F2 | Back / View |
+| Pause and driving assists | Esc | Start / Menu |
+
+The car starts with automatic shifting. Press **Esc** or **Start** to choose a practice station or change the assists. **Reset** returns to the selected station. Hold the clutch while shifting in manual mode. Controller vibration can be turned off in the pause menu.
+
+Run `godot --path game -- --test-track` to start directly on the track. The same `-- --test-track` option works with the exported game. Physical steering-wheel force feedback has an [experimental Linux adapter](docs/WHEEL_FEEDBACK.md).
+
 ## Verify a change
 
 On Linux, from the checkout root:
@@ -26,7 +47,7 @@ python3 -m venv .venv
 PATH="$PWD/.venv/bin:$PATH" bash tools/ci/check.sh
 ```
 
-CI runs the same check on pull requests and pushes to `main`. Tags matching `v*` also build downloadable Linux and Windows archives in GitHub Actions.
+GitHub Actions runs the same checks, builds Linux and Windows archives, and launches the Test Track from both exports. Find the downloads on the workflow run page.
 
 | Path | Contents |
 | --- | --- |
