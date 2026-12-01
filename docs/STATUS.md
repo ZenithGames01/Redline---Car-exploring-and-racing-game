@@ -15,12 +15,16 @@ The hosted Linux job ran lint, a fresh Godot import and the starter-scene smoke 
 - [x] Run four raycast wheel contacts at 120 Hz with springs, dampers, anti-roll, camber, toe, surface grip, temperature and wear.
 - [x] Exercise measured acceleration, terminal speed, braking, skidpad and extreme-input checks.
 - [x] Add keyboard and analog controls, five cameras, per-wheel telemetry and driving options.
-- [ ] Check handling feel and controller rumble on physical hardware.
-- [ ] Implement and validate a force-feedback backend after selecting a supported wheel and platform.
+- [x] Add six practice starts and test the actual Test Track, surface grip, jump, clutch and reverse.
+- [x] Build a cockpit-lite interior and check it on a Linux virtual display.
+- [x] Export and launch the Test Track on Linux and on a hosted Windows runner.
+- [x] Implement a Linux constant-force adapter and test the command limits and watchdog.
+- [ ] Playtest handling and controller vibration on physical hardware.
+- [ ] Confirm wheel input, force direction, and disconnect behavior on supported hardware.
 
 ### Phase 1 playtest
 
-`PATH="$PWD/.venv/bin:$PATH" bash tools/ci/check.sh` runs lint, Godot import, nine startup and input checks, and nine driving checks. Driving tests use the same car scene as the game on a controlled asphalt surface.
+`PATH="$PWD/.venv/bin:$PATH" bash tools/ci/check.sh` runs lint, Godot import, nine startup and input checks, nine measured driving checks, and twenty Test Track checks. Driving tests use the same car scene as the game on a controlled asphalt surface.
 
 | Check | Result |
 | --- | --- |
@@ -30,14 +34,16 @@ The hosted Linux job ran lint, a fresh Godot import and the starter-scene smoke 
 | Skidpad | 0.874 g over 6 s, 1.12 m mean radius error |
 | Extreme-input suspension and airborne run | All 1,440 physics steps finite |
 
-The initial car lifted both inside wheels on the skidpad. Lowering the center of mass restored stable cornering inside the existing acceptance bands. The Linux display check caught a clipped HUD line, which was split into two lines.
+The initial car lifted both inside wheels on the skidpad. Lowering the center of mass restored stable cornering. The track check measures grip on ten surfaces and drives the jump through takeoff and landing, reaching 4.25 m at the car origin. The Linux display check caught a clipped HUD line and a roof that cut across the cockpit view. Both were corrected. Windows and Linux startup checks exercised the exported Test Track headlessly.
+
+The native adapter test runs `python3 tests/wheel_feedback_check.py build/wheel/redline-wheel-feedback` after building the adapter as described in [Wheel feedback](WHEEL_FEEDBACK.md). It uses monitor mode without input hardware and checks the signed force limit, explicit zero, malformed packet handling and the watchdog timeout.
 
 Open items by impact:
 
 1. The feel of steering, brake and recovery assists needs a hands-on drive.
 2. Physical controller layout and rumble need validation. CI feeds keyboard and analog trigger events into the actual scene.
-3. Racing-wheel force feedback has no backend. Native wheel support needs device and OS validation.
-4. Windows export can be generated in CI. Startup on Windows and the 1080p hardware performance target still need measurement.
+3. The Linux force-feedback adapter still needs an actual device test. Windows wheel feedback needs a platform backend. See [issue #18](https://github.com/ZenithGames01/Redline---Car-exploring-and-racing-game/issues/18).
+4. Windows graphical play and the 1080p hardware performance target still need measurement.
 
 ### Next
 

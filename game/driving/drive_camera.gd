@@ -46,7 +46,7 @@ func _process(delta: float) -> void:
 			camera_position = hit.position + hit.normal * 0.45
 		target += forward * 3.8 + Vector3.UP * 0.28
 	else:
-		var offsets := [Vector3(0, 0.43, -0.96), Vector3(0, -0.11, -2.22), Vector3(-0.32, 0.49, 0.14)]
+		var offsets := [Vector3(0, 0.43, -0.96), Vector3(0, -0.11, -2.22), Vector3(-0.30, 0.48, 0.08)]
 		camera_position = pose * offsets[mode - 2]
 		target = camera_position + forward * 18.0 + pose.basis.y * 0.12
 

@@ -157,7 +157,8 @@ func _build_pause() -> void:
 	for station_name in TrackStations.NAMES:
 		_station.add_item(station_name)
 	options.add_child(_station)
-	_button(options, "Start at selected station", _start_station)
+	var station_button := _button(options, "Start at selected station", _start_station)
+	station_button.name = "StartStation"
 	var gear_mode := OptionButton.new()
 	for label in ["Automatic", "Sequential  Q/E • LB/RB", "Manual  X • □/X clutch"]:
 		gear_mode.add_item(label)
@@ -205,7 +206,7 @@ func _set_paused(paused: bool) -> void:
 	get_tree().paused = paused
 	_pause.visible = paused
 	if paused:
-		get_parent().stop_rumble()
+		get_parent().stop_feedback()
 		_station.select(get_parent().station)
 		_resume.grab_focus()
 

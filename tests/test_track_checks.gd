@@ -21,6 +21,7 @@ func _run() -> void:
 	await _surface_road()
 	await _jump()
 	await _check_manual_and_reverse()
+	_check_wheel_signal()
 	print("Test Track checks finished with %d failure(s)" % _failures)
 	quit(int(_failures > 0))
 
@@ -32,7 +33,7 @@ func _practice_menu() -> void:
 	var hud := _track.get_node("Hud")
 	hud._station.select(1)
 	# A base button's signal dispatch follows the same action as clicking it.
-	var button: Button = hud._station.get_parent().get_child(hud._station.get_index() + 1)
+	var button: Button = hud._station.get_parent().get_node("StartStation")
 	button.pressed.emit()
 	await _ticks(40)
 	var expected := TrackStations.start_pose(1).origin
@@ -149,6 +150,24 @@ func _check_manual_and_reverse() -> void:
 	await _ticks(300)
 	Input.action_release("accelerate")
 	_check("throttle brakes in reverse then drives forward", _car.gear > 0 and _car.speed > 3.0)
+
+
+func _check_wheel_signal() -> void:
+	_car.speed = 12.0
+	for wheel in _car.wheels.slice(0, 2):
+		wheel.touching = true
+		wheel.load = 3250.0
+		wheel.grip = 1.0
+		wheel.slip_angle = 0.11
+	var right := WheelFeedback.force_sample(_car)
+	for wheel in _car.wheels.slice(0, 2):
+		wheel.slip_angle = -0.11
+	var left := WheelFeedback.force_sample(_car)
+	_check(
+		"wheel alignment reverses with front tire slip", right > 0.0 and is_equal_approx(right, -left)
+	)
+	_car.speed = 0.0
+	_check("wheel alignment is off at rest", is_zero_approx(WheelFeedback.force_sample(_car)))
 
 
 func _loaded_count() -> int:

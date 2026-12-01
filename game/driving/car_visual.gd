@@ -7,6 +7,7 @@ const SHELL := preload("res://assets/ignition_prototype.glb")
 
 var _car: RedlineCar
 var _shell: Node3D
+var _steering_pivot: Node3D
 var _hubs: Array[Node3D] = []
 var _rims: Array[Node3D] = []
 
@@ -17,8 +18,9 @@ func _ready() -> void:
 	_shell.rotation.y = PI
 	_shell.position.y = -0.72
 	add_child(_shell)
-	var glass := _shell.get_node("car_ignition_cabin") as MeshInstance3D
-	glass.layers = EXTERIOR_MASK
+	for part_name in ["car_ignition_cabin", "car_ignition_roof"]:
+		var part := _shell.get_node(part_name) as MeshInstance3D
+		part.layers = EXTERIOR_MASK
 	_build_cockpit()
 
 	var rubber := _finish(Color("#171821"), 0.0, 0.89)
@@ -55,6 +57,7 @@ func _process(_delta: float) -> void:
 		hub.position = wheel.mount + Vector3.DOWN * (_car.ride_height - wheel.travel)
 		hub.rotation.y = -wheel.steer_angle
 		_rims[index].rotation.x = -wheel.rolling_angle
+	_steering_pivot.rotation.z = -_car.steer_angle * 4.0
 	var bumper := _shell.get_node_or_null("car_ignition_splitter") as Node3D
 	if bumper != null:
 		bumper.rotation.z = _car.damage * 0.19
@@ -65,26 +68,30 @@ func _build_cockpit() -> void:
 	var trim := _finish(Color("#313740"), 0.15, 0.48)
 	_cockpit_box(Vector3(1.32, 0.12, 0.29), Vector3(0, 0.12, -0.68), dash)
 	_cockpit_box(Vector3(0.38, 0.12, 0.13), Vector3(-0.32, 0.20, -0.57), trim)
-	_cockpit_box(Vector3(1.22, 0.055, 0.08), Vector3(0, 0.58, -0.39), trim)
+	_cockpit_box(Vector3(1.26, 0.055, 0.08), Vector3(0, 0.60, -0.39), trim)
+	_cockpit_box(Vector3(1.26, 0.039, 1.01), Vector3(0, 0.625, 0.13), dash)
 	for side in [-1.0, 1.0]:
 		var pillar := _cockpit_box(
 			Vector3(0.069, 0.49, 0.069), Vector3(side * 0.61, 0.36, -0.57), trim
 		)
 		pillar.rotation.x = 0.66
 
+	_steering_pivot = Node3D.new()
+	_steering_pivot.position = Vector3(-0.32, 0.19, -0.44)
+	add_child(_steering_pivot)
 	var rim := TorusMesh.new()
-	rim.inner_radius = 0.124
-	rim.outer_radius = 0.153
+	rim.inner_radius = 0.105
+	rim.outer_radius = 0.128
 	rim.rings = 24
 	rim.ring_segments = 10
 	var steering_wheel := MeshInstance3D.new()
 	steering_wheel.mesh = rim
-	steering_wheel.position = Vector3(-0.32, 0.22, -0.36)
 	steering_wheel.rotation.x = PI * 0.44
 	steering_wheel.layers = INTERIOR_MASK
 	steering_wheel.material_override = dash
-	add_child(steering_wheel)
-	_cockpit_box(Vector3(0.24, 0.032, 0.031), steering_wheel.position, trim)
+	_steering_pivot.add_child(steering_wheel)
+	var spoke := _cockpit_box(Vector3(0.2, 0.032, 0.031), Vector3.ZERO, trim)
+	spoke.reparent(_steering_pivot, false)
 
 
 func _cockpit_box(size: Vector3, at: Vector3, material: Material) -> MeshInstance3D:

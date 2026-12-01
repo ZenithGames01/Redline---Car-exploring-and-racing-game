@@ -32,7 +32,9 @@ Select **Drive the Test Track** on the title screen. The acceleration lane, skid
 | Tire telemetry | F2 | Back / View |
 | Pause and driving assists | Esc | Start / Menu |
 
-The car starts with automatic shifting. In the pause menu, select automatic, sequential, or manual gears, change the driving realism slider, and enable or disable the assists.
+The car starts with automatic shifting. Press **Esc** or **Start** to choose a practice station or change the assists. **Reset** returns to the selected station. Hold the clutch while shifting in manual mode. Controller vibration can be turned off in the pause menu.
+
+Run `godot --path game -- --test-track` to start directly on the track. The same `-- --test-track` option works with the exported game. Physical steering-wheel force feedback has an [experimental Linux adapter](docs/WHEEL_FEEDBACK.md).
 
 ## Verify a change
 
@@ -44,7 +46,7 @@ python3 -m venv .venv
 PATH="$PWD/.venv/bin:$PATH" bash tools/ci/check.sh
 ```
 
-CI runs the same check on pull requests and pushes to `main`. Tags matching `v*` also build downloadable Linux and Windows archives in GitHub Actions.
+GitHub Actions runs the same checks, builds Linux and Windows archives, and launches the Test Track from both exports. Find the downloads on the workflow run page.
 
 | Path | Contents |
 | --- | --- |

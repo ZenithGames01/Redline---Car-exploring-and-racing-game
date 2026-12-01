@@ -4,6 +4,7 @@ var rumble_enabled := true
 var station := 0
 var _vibration_period := 0.0
 var _braking_line: Node3D
+var _wheel := WheelFeedback.new()
 
 @onready var car: RedlineCar = $Ignition
 @onready var camera: Camera3D = $DriveCamera
@@ -27,6 +28,7 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("reset_car") or car.position.y < -8.0:
 		_reset_car()
 
+	_wheel.update(car, delta, get_window().has_focus())
 	if not rumble_enabled:
 		return
 	_vibration_period += delta
@@ -38,6 +40,11 @@ func _physics_process(delta: float) -> void:
 func _reset_car() -> void:
 	car.reset_at(TrackStations.start_pose(station))
 	camera.snap()
+	stop_feedback()
+
+
+func stop_feedback() -> void:
+	_wheel.stop()
 	stop_rumble()
 
 
@@ -48,7 +55,7 @@ func stop_rumble() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT or what == NOTIFICATION_EXIT_TREE:
-		stop_rumble()
+		stop_feedback()
 
 
 func _rumble() -> void:

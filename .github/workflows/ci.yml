@@ -28,6 +28,10 @@ jobs:
           echo "$RUNNER_TEMP/redline-lint/bin" >> "$GITHUB_PATH"
       - name: Lint, import, and test
         run: bash tools/ci/check.sh
+      - name: Check Linux wheel adapter
+        run: |
+          cc -std=c17 -O2 -Wall -Wextra -Werror tools/wheel/evdev_feedback.c -o "$RUNNER_TEMP/wheel"
+          python3 tests/wheel_feedback_check.py "$RUNNER_TEMP/wheel"
 
   export-desktop:
     needs: validate
