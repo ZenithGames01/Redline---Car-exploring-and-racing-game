@@ -22,6 +22,20 @@ Choose **Explore Cinder Coast** on the title screen or in **Garage / Part Lab** 
 
 Press **M** or **Back / View** for the map. Roads appear as you explore. Select a discovered garage to fast travel, or press **T** to reset at your last garage. Discovery and explored map cells save separately from your car build. From the command line, use `-- --cinder-coast` to launch free roam.
 
+## Play the story
+
+Choose **Start Story** on the title screen. Fit the starter pads with Dex, race for the garage permit in **Ignition**, then head to the pass in **Switchbacks**. During the campaign, press **K** or **D-pad Right** to open your briefing, read collected lap notes, or buy optional race preparation. Finishing missions and improving event medals earns credits and reputation. Your next mission, notes, and upgrades save automatically.
+
+Use **Continue Story** on the title screen to pick up where you left off, or use `-- --story` to open it directly.
+
+## Race in Cinder Coast
+
+In free roam, press **J** or **D-pad Up** to choose from ten closed-course events. Sprints and two-lap circuits have a rival with four pace settings. Switchback Hill Climb and Switchback Descent can replay your own fastest run as a ghost. Drift routes score speed and angle while the car slides forward along the marked road.
+
+Wait for **GO**, then cross the highlighted checkpoints in order. Tap **Space** or **A / Cross** to apply the rear handbrake. Results track time or drift points, medals, and personal bests for the current car. Press **T** or click the **left stick** during a run to restart. The pause menu also lets you leave an event and reopen the roads to traffic.
+
+Use `-- --coast-events` to open the event menu directly.
+
 ## Drive the Test Track
 
 Select **Drive the Test Track** to start in Third Person behind the car. The acceleration lane, skidpad and slalom, banked turn, jump, and surface road are marked with trackside signs.
@@ -29,6 +43,7 @@ Select **Drive the Test Track** to start in Third Person behind the car. The acc
 | Action | Keyboard | Gamepad |
 | --- | --- | --- |
 | Throttle, brake | W / S or ↑ / ↓ | Right / left trigger |
+| Handbrake | Space | A / Cross |
 | Steer | A / D or ← / → | Left stick |
 | Reverse | R | B / Circle |
 | Shift down, up | Q / E | Left / right shoulder |
@@ -59,7 +74,7 @@ python3 -m venv .venv
 PATH="$PWD/.venv/bin:$PATH" bash tools/ci/check.sh
 ```
 
-GitHub Actions runs the same checks, builds Linux and Windows archives, and launches the Test Track from both exports. Find the downloads on the workflow run page.
+GitHub Actions runs the same checks, builds Linux and Windows archives, and launches the exported story and event entry points. Find the downloads on the workflow run page.
 
 | Path | Contents |
 | --- | --- |

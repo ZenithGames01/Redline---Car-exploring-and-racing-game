@@ -3,12 +3,15 @@ extends CenterContainer
 
 func _ready() -> void:
 	%Explore.grab_focus()
+	%Story.text = "Continue Story" if CampaignState.profile.step > 0 else "Start Story"
 	var window := get_tree().root
 	if window.has_meta(&"redline_cli_route_consumed"):
 		return
 	window.set_meta(&"redline_cli_route_consumed", true)
 	var arguments := OS.get_cmdline_user_args()
-	if "--cinder-coast" in arguments:
+	if "--story" in arguments:
+		_on_story_pressed.call_deferred()
+	elif "--cinder-coast" in arguments or "--coast-events" in arguments:
 		_on_explore_pressed.call_deferred()
 	elif "--garage" in arguments:
 		_on_garage_pressed.call_deferred()
@@ -29,5 +32,11 @@ func _on_garage_pressed() -> void:
 
 
 
+func _on_story_pressed() -> void:
+	get_tree().root.set_meta(&"story_mode", true)
+	get_tree().change_scene_to_file("res://world/coast/cinder_coast.tscn")
+
+
 func _on_explore_pressed() -> void:
+	get_tree().root.remove_meta(&"story_mode")
 	get_tree().change_scene_to_file("res://world/coast/cinder_coast.tscn")

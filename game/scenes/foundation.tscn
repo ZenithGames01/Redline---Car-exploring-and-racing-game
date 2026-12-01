@@ -27,6 +27,15 @@ theme_override_font_sizes/font_size = 23
 text = "Every road remembers who ran it."
 horizontal_alignment = 1
 
+[node name="Story" type="Button" parent="Card"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(248, 54)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(0.55, 0.91, 0.84, 1)
+theme_override_font_sizes/font_size = 22
+text = "Start Story"
+
 [node name="Explore" type="Button" parent="Card"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(248, 54)
@@ -63,3 +72,4 @@ text = "Quit"
 [connection signal="pressed" from="Card/Drive" to="." method="_on_drive_pressed"]
 [connection signal="pressed" from="Card/Garage" to="." method="_on_garage_pressed"]
 [connection signal="pressed" from="Card/Explore" to="." method="_on_explore_pressed"]
+[connection signal="pressed" from="Card/Story" to="." method="_on_story_pressed"]
