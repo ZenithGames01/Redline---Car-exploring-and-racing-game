@@ -80,27 +80,31 @@ The camera checks kept the car visible with a level horizon during the jump and 
 
 Part visuals cover tires, wheels, paint, body, splitter and wing. Prices are shown for comparison and installs are free in the Part Lab. The garage saves local builds without requiring a player account.
 
-## Phase 3 · Modular car art in review
+## Phase 3 · Modular car art complete
 
 - [x] Create separate Blender models for the Ignition coupe, Morrow Finch hatchback and Vela Rook rally sedan.
-- [x] Export three levels of detail per shell, wheel pivots, and editable aero sockets. Include separate collision hulls, wheels, brakes and body panels in the source scenes.
+- [x] Export three shell detail levels, editable aero sockets and separate chassis, wheel and brake hardware.
 - [x] Import four swappable aero meshes. Attach them at the corresponding mounts and retain their position across detail changes on each car.
 - [x] Add a garage view that turns toward the selected slot and animates a wing or splitter as it seats.
 - [x] Verify the Blender exports and Godot imports with automated scale, triangle count, socket and LOD checks.
-- [ ] Bake ambient occlusion and test authored collision hulls and wheel meshes against the driving baseline.
+- [x] Bake ambient occlusion into all nine shell exports. Preserve the shading when aftermarket paint is installed.
+- [x] Use authored convex hulls, spinning wheels and steerable brake mounts in the garage and on the Test Track.
+- [x] Verify live wall contact, wheel and brake motion, and the driving baseline with the new art.
 
 ### Phase 3 playtest
 
 | Shell | LOD0 triangles | LOD1 triangles | LOD2 triangles |
 | --- | ---: | ---: | ---: |
-| Ignition | 3,410 | 792 | 436 |
-| Morrow Finch | 3,294 | 782 | 442 |
-| Vela Rook | 3,654 | 840 | 436 |
+| Ignition | 3,410 | 1,564 | 668 |
+| Morrow Finch | 3,294 | 1,546 | 668 |
+| Vela Rook | 3,654 | 1,612 | 668 |
 
-All four aero pieces are between 108 and 540 triangles. Shells switch at 32 m and 66 m. The road rig still controls collision and driven wheels. The Blender sources keep each authored wheel, brake and collision hull for the next integration pass. See [Art pipeline](ART_PIPELINE.md).
+All four aero pieces are between 108 and 540 triangles. The shell switches at 32 m and 66 m. Wing, splitter and wheel variants stay centered at their original attachment points. Each wheel follows the raycast suspension, while its caliper steers with the hub without spinning.
+
+The first bake hit a decimation issue that left dark corners on the distant shells. The generator now simplifies geometry before baking. The stock Ignition still reached 100 km/h in 5.79 s and stopped in 38.38 m after the convex collision swap. The jump and banked-turn camera checks and all three wall impact tests passed. See [Art pipeline](ART_PIPELINE.md).
 
 ### Next
 
-1. Test car-specific wheel and collision shapes without losing the existing acceleration, braking and camera benchmarks.
-2. Bake and check the shared car materials in the garage and on the track.
-3. Begin Harbor City's road kit and the first mountain route after the modular art review.
+1. Build Harbor City's reusable road, curb and barrier kit.
+2. Connect the harbor route and the first mountain road for free roam.
+3. Add discovery, traffic and the map, then measure road and streaming transitions.

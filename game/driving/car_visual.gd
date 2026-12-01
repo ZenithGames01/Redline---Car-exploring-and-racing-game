@@ -6,6 +6,9 @@ const EXTERIOR_MASK := 1 << 19
 const MODEL_ROOT := "res://assets/vehicles"
 const PART_ROOT := "res://assets/parts"
 const LOD_DISTANCES := Vector2(32.0, 66.0)
+const CORNERS := ["FL", "FR", "RL", "RR"]
+const TREAD_WIDTH := {"sport_white": 1.04, "slick_yellow": 1.07, "rally_orange": 1.03,
+	"winter_blue": 0.93}
 
 const WING_VARIANTS := {"club": "wing_club", "race": "wing_race"}
 const LIP_VARIANTS := {"lip": "splitter_road", "race": "splitter_race"}
@@ -27,7 +30,12 @@ var _rear_wing: Node3D
 var _front_lip: Node3D
 var _flares: Node3D
 var _hubs: Array[Node3D] = []
-var _rims: Array[Node3D] = []
+var _spindles: Array[Node3D] = []
+var _wheel_meshes: Array[Node3D] = []
+var _rim_faces: Array[Node3D] = []
+var _treads: Array[MeshInstance3D] = []
+var _collision_hull: ConvexPolygonShape3D
+var _collision_pose := Transform3D.IDENTITY
 
 
 func _ready() -> void:
@@ -38,35 +46,18 @@ func _ready() -> void:
 	add_child(_shell)
 	_build_cockpit()
 	_build_parts()
-	_load_model("ignition")
-
-	var rubber := _finish(Color("#171821"), 0.0, 0.89)
 	_alloy = _finish(Color("#939fac"), 0.76, 0.32)
 	_tire_marks = _finish(Color("#30333a"), 0.10, 0.53)
-	var disc := _finish(Color("#343b48"), 0.65, 0.42)
-	for wheel in _car.wheels:
+	for corner in CORNERS:
 		var hub := Node3D.new()
-		var rim := Node3D.new()
+		hub.name = "Suspension_" + corner
+		var spindle := Node3D.new()
+		spindle.name = "Spindle"
 		add_child(hub)
-		hub.add_child(rim)
+		hub.add_child(spindle)
 		_hubs.append(hub)
-		_rims.append(rim)
-		_cylinder(rim, _car.tire_radius, 0.27, 28, rubber)
-		_cylinder(rim, 0.238, 0.272, 24, _tire_marks)
-		_cylinder(rim, 0.222, 0.274, 24, _alloy)
-		_cylinder(rim, 0.169, 0.280, 20, disc)
-		_cylinder(rim, 0.055, 0.29, 12, _alloy)
-		for index in range(5):
-			var arm := Node3D.new()
-			arm.rotation.x = index * TAU / 5.0
-			rim.add_child(arm)
-			var mesh := BoxMesh.new()
-			mesh.size = Vector3(0.284, 0.15, 0.030)
-			var spoke := MeshInstance3D.new()
-			spoke.mesh = mesh
-			spoke.material_override = _alloy
-			spoke.position.y = 0.118
-			arm.add_child(spoke)
+		_spindles.append(spindle)
+	_load_model("ignition")
 
 
 func _process(_delta: float) -> void:
@@ -76,7 +67,7 @@ func _process(_delta: float) -> void:
 		var hub := _hubs[index]
 		hub.position = wheel.mount + Vector3.DOWN * (_car.ride_height - wheel.travel)
 		hub.rotation.y = -wheel.steer_angle
-		_rims[index].rotation.x = -wheel.rolling_angle
+		_spindles[index].rotation.x = -wheel.rolling_angle
 	_steering_pivot.rotation.z = -_car.steer_angle * 4.0
 	_front_lip.rotation.z = _car.damage * 0.15
 	if _bumper != null:
@@ -97,14 +88,27 @@ func apply_build(stats: Dictionary) -> void:
 	var rim_colors := {"bronze": "#aa7448", "silver": "#cad5de"}
 	var tire_colors := {"sport_white": "#dce1db", "slick_yellow": "#e7ca55",
 		"rally_orange": "#e78540", "winter_blue": "#75bad4"}
-	_alloy.albedo_color = Color(rim_colors.get(visuals.get("Wheels"), "#939fac"))
-	_tire_marks.albedo_color = Color(tire_colors.get(visuals.get("Tires"), "#30333a"))
+	var rim_choice: String = visuals.get("Wheels", "")
+	_alloy.albedo_color = Color(rim_colors.get(rim_choice, "#939fac"))
+	var rim_scale := 1.05 if rim_choice == "silver" else 1.0
+	for detail in _rim_faces:
+		detail.scale = Vector3(rim_scale, 1.0, rim_scale)
+	var tread: String = visuals.get("Tires", "")
+	_tire_marks.albedo_color = Color(tire_colors.get(tread, "#30333a"))
+	for tire in _treads:
+		var width_scale: float = TREAD_WIDTH.get(tread, 1.0)
+		var shift := (width_scale - tire.scale.y) * tire.mesh.get_aabb().size.y * 0.5
+		tire.scale.y = width_scale
+		for part: Node3D in tire.get_parent().get_children():
+			if part != tire:
+				part.position.x += signf(part.position.x) * shift
 
 
 func _build_parts() -> void:
 	_paint = _finish(Color("#e5483c"), 0.42, 0.29)
 	_paint.clearcoat_enabled = true
 	_paint.clearcoat = 0.58
+	_paint.vertex_color_use_as_albedo = true
 	_trim = _finish(Color("#242934"), 0.35, 0.43)
 	_rear_wing = Node3D.new()
 	_rear_wing.name = "InstalledWing"
@@ -134,6 +138,7 @@ func _load_model(id: String) -> void:
 		_remove_model(socket)
 	_sockets.clear()
 	_model_id = id
+	_load_hardware(id)
 
 	for index in range(3):
 		var scene := load("%s/%s_lod%d.glb" % [MODEL_ROOT, id, index]) as PackedScene
@@ -148,6 +153,51 @@ func _load_model(id: String) -> void:
 	_attach_socket(_rear_wing, main_shell, "socket_rear_wing")
 	_attach_socket(_front_lip, main_shell, "socket_front_splitter")
 	_lod = 0
+
+
+func _load_hardware(id: String) -> void:
+	for mesh_root in _wheel_meshes:
+		_remove_model(mesh_root)
+	_wheel_meshes.clear()
+	_rim_faces.clear()
+	_treads.clear()
+
+	var scene := load("%s/%s_hardware.glb" % [MODEL_ROOT, id]) as PackedScene
+	var hardware := scene.instantiate() as Node3D
+	_shell.add_child(hardware)
+	var prefix := "car_" + id
+	var hull := hardware.find_child(prefix + "_collision", true, false) as MeshInstance3D
+	_collision_hull = hull.mesh.create_convex_shape()
+	_collision_pose = global_transform.affine_inverse() * hull.global_transform
+
+	for index in range(CORNERS.size()):
+		var corner: String = CORNERS[index]
+		_mount_hardware(hardware, prefix + "_wheel_" + corner, _spindles[index])
+		_mount_hardware(hardware, prefix + "_brake_" + corner, _hubs[index])
+	_remove_model(hardware)
+
+
+func _mount_hardware(hardware: Node3D, element: String, mount: Node3D) -> void:
+	var pivot := hardware.find_child(element, true, false) as Node3D
+	pivot.reparent(mount, false)
+	pivot.transform = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
+	_wheel_meshes.append(pivot)
+	for child in pivot.get_children():
+		var mesh := child as MeshInstance3D
+		var mesh_name := String(mesh.name)
+		if "_stripe_" in mesh_name:
+			mesh.material_override = _tire_marks
+		elif "_rim_" in mesh_name or "_spoke_" in mesh_name or "_hub_cap_" in mesh_name:
+			mesh.material_override = _alloy
+		if "_rim_" in mesh_name or "_inset_" in mesh_name:
+			_rim_faces.append(mesh)
+		if "_tire_" in mesh_name:
+			_treads.append(mesh)
+
+
+func fit_collision(chassis: CollisionShape3D) -> void:
+	chassis.shape = _collision_hull
+	chassis.transform = _collision_pose
 
 
 func _attach_socket(part: Node3D, model: Node3D, socket_name: String) -> void:
@@ -261,19 +311,3 @@ func _finish(color: Color, metallic: float, roughness: float) -> StandardMateria
 	material.metallic = metallic
 	material.roughness = roughness
 	return material
-
-
-func _cylinder(
-	parent: Node3D, radius: float, width: float, sides: int, material: Material
-) -> void:
-	var cylinder := CylinderMesh.new()
-	cylinder.top_radius = radius
-	cylinder.bottom_radius = radius
-	cylinder.height = width
-	cylinder.radial_segments = sides
-	cylinder.rings = 1
-	var mesh := MeshInstance3D.new()
-	mesh.mesh = cylinder
-	mesh.material_override = material
-	mesh.rotation.z = PI * 0.5
-	parent.add_child(mesh)

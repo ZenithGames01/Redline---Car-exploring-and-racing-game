@@ -8,6 +8,7 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from bake_occlusion import bake
 from build_prototype import ROOT, box, loft, material
 
 
@@ -72,6 +73,7 @@ def finishes(color):
         "rubber": material("Tire rubber", (.019, .021, .022), .0, .81),
         "trim": material("Carbon composite", (.023, .029, .038), .27, .42),
         "silver": material("Machined alloy", (.47, .52, .61), .74, .29),
+        "sidewall": material("Sidewall stripe", (.044, .05, .064), .0, .72),
         "disc": material("Brake steel", (.11, .13, .17), .73, .36),
         "red": material("Ruby rear lamps", (.47, .009, .014), emission=1.4),
         "white": material("White DRL", (.74, .88, 1.), emission=1.4),
@@ -178,13 +180,14 @@ def details(prefix, design, m, lod):
     front, rear = design["shell"][0][0], design["shell"][-1][0]
     level = {"car_ignition": .64, "car_finch": .73, "car_rook": .70}[prefix]
     bevel = .025 if lod == 0 else .0
-    box(prefix + "_grille", (0, front - .011, level - .095), (1.04, .065, .136), m["trim"], bevel)
+    face_bevel = .017 if lod == 1 else bevel
+    box(prefix + "_grille", (0, front - .011, level - .095), (1.04, .065, .136), m["trim"], face_bevel)
     box(prefix + "_bumper", (0, rear - .022, .44), (1.58, .15, .105), m["trim"], bevel)
     for side in (-1, 1):
         light = .16 if prefix == "car_finch" else .33
         height = .12 if prefix == "car_finch" else .061
         box(prefix + f"_headlight_{side}", (side * .57, front - .025, level),
-            (light, .048, height), m["white"], bevel)
+            (light, .048, height), m["white"], face_bevel)
         rear_size = (.12, .055, .22) if prefix == "car_finch" else (.38, .055, .077)
         tail_height = {"car_ignition": .615, "car_finch": .77, "car_rook": .74}[prefix]
         box(prefix + f"_taillight_{side}", (side * .585, rear + .012, tail_height),
@@ -218,7 +221,7 @@ def details(prefix, design, m, lod):
 def build_shell(car_id, design, level, m):
     previous = set(bpy.context.scene.objects)
     prefix = f"car_{car_id}"
-    shell(prefix + "_body", design["shell"], [44, 20, 11][level], m["paint"])
+    shell(prefix + "_body", design["shell"], [44, 32, 14][level], m["paint"])
     loft(prefix + "_cabin", design["glass"], m["glass"])
     loft(prefix + "_panel_roof", design["roof"], m["paint"])
     if level < 2:
@@ -231,26 +234,56 @@ def build_shell(car_id, design, level, m):
         spacer("socket_exhaust", (.54, design["shell"][-1][0], .43))
     objects = [obj for obj in bpy.context.scene.objects if obj not in previous]
     if level > 0:
-        modifier = next(obj for obj in objects if obj.name.startswith(prefix + "_body"))
-        decimate = modifier.modifiers.new("Simplify sidewall", "DECIMATE")
-        decimate.ratio = .57 if level == 1 else .34
+        body = next(obj for obj in objects if obj.name.startswith(prefix + "_body"))
+        decimate = body.modifiers.new("Simplify sidewall", "DECIMATE")
+        decimate.ratio = .85 if level == 1 else .58
+        # Bake after decimation so every surviving corner receives its own value.
+        bpy.context.view_layer.objects.active = body
+        bpy.ops.object.modifier_apply(modifier=decimate.name)
     return objects
 
 
+def parent_at_world(component, pivot):
+    bpy.context.view_layer.update()
+    transform = component.matrix_world.copy()
+    component.parent = pivot
+    component.matrix_world = transform
+
+
 def wheels(car_id, m):
+    prefix = f"car_{car_id}"
+    spokes, width = {"ignition": (5, .266), "finch": (4, .225), "rook": (7, .252)}[car_id]
     for name, (x, y) in AXLES.items():
-        tire = cylinder(f"car_{car_id}_wheel_{name}", (x, y, .33), .33, .252, 36, m["rubber"])
-        exterior = x + math.copysign(.128, x)
-        rim = cylinder(f"car_{car_id}_rim_{name}", (exterior, y, .33), .224, .022, 28, m["silver"])
-        disc = cylinder(f"car_{car_id}_disc_{name}", (exterior + math.copysign(.015, x), y, .33),
-                        .175, .012, 28, m["disc"])
-        bpy.context.view_layer.update()
-        for component in (rim, disc):
-            transform = component.matrix_world.copy()
-            component.parent = tire
-            component.matrix_world = transform
-        box(f"car_{car_id}_caliper_{name}", (exterior, y + .135, .40),
-            (.05, .07, .107), m["red"], .009)
+        outward = math.copysign(1, x)
+        pivot = spacer(f"{prefix}_wheel_{name}", (x, y, .33))
+        tire = cylinder(f"{prefix}_tire_{name}", pivot.location, .33, width, 36, m["rubber"])
+        bevel = tire.modifiers.new("Rounded shoulder", "BEVEL")
+        bevel.width = .018
+        bevel.segments = 2
+        tire.modifiers.new("Face normals", "WEIGHTED_NORMAL")
+        exterior = x + outward * width * .5
+        stripe = cylinder(f"{prefix}_stripe_{name}", (exterior, y, .33), .259, .005, 36, m["sidewall"])
+        rim = cylinder(f"{prefix}_rim_{name}", (exterior + outward * .004, y, .33),
+                       .231, .008, 36, m["silver"])
+        inset = cylinder(f"{prefix}_inset_{name}", (exterior + outward * .009, y, .33),
+                         .205, .009, 36, m["trim"])
+        disc = cylinder(f"{prefix}_disc_{name}", (exterior + outward * .016, y, .33),
+                        .147, .008, 28, m["disc"])
+        cap = cylinder(f"{prefix}_hub_cap_{name}", (exterior + outward * .025, y, .33),
+                       .055, .024, 16, m["silver"])
+        for component in (tire, stripe, rim, inset, disc, cap):
+            parent_at_world(component, pivot)
+        for index in range(spokes):
+            theta = math.tau * index / spokes
+            at = (exterior + outward * .024, y - .122 * math.sin(theta), .33 + .122 * math.cos(theta))
+            spoke = box(f"{prefix}_spoke_{name}_{index}", at, (.025, .044, .177), m["silver"], .006)
+            spoke.rotation_euler.x = theta
+            parent_at_world(spoke, pivot)
+
+        brake = spacer(f"{prefix}_brake_{name}", pivot.location)
+        caliper = box(f"{prefix}_caliper_{name}", (exterior + outward * .022, y + .129, .387),
+                      (.029, .063, .089), m["red"], .008)
+        parent_at_world(caliper, brake)
 
 
 def triangles(objects):
@@ -273,6 +306,7 @@ def export(objects, output):
         obj.select_set(True)
     bpy.ops.export_scene.gltf(
         filepath=str(output), export_format="GLB", use_selection=True, export_apply=True,
+        export_vertex_color="ACTIVE",
     )
 
 
@@ -329,6 +363,7 @@ def build_car(car_id, preview_dir):
         names = {obj.name for obj in objects}
         if level == 0 and not SOCKETS <= names:
             raise RuntimeError(f"{car_id} is missing an attachment socket")
+        bake(objects)
         budget = triangles(objects)
         budgets.append(budget)
         export(objects, EXPORTS / f"vehicles/{car_id}_lod{level}.glb")
@@ -338,17 +373,22 @@ def build_car(car_id, preview_dir):
             collection.hide_viewport = True
     if not 0 < budgets[2] < budgets[1] < budgets[0] < 120000:
         raise RuntimeError(f"Unexpected LOD triangle counts for {car_id}: {budgets}")
+    before_wheels = set(bpy.context.scene.objects)
     wheels(car_id, m)
+    wheel_objects = [obj for obj in bpy.context.scene.objects if obj not in before_wheels]
     bpy.context.view_layer.update()
     for suffix, (x, y) in AXLES.items():
         pivot = bpy.data.objects[f"car_{car_id}_wheel_{suffix}"].matrix_world.translation
         if (pivot - Vector((x, y, .33))).length > .001:
             raise RuntimeError(f"Incorrect {suffix} wheel pivot on {car_id}")
-    collision = box(f"car_{car_id}_collision", (0, 0, .58),
-                    (1.78, design["shell"][-1][0] - design["shell"][0][0] - .16, .6),
-                    m["trim"], .0)
-    collision.hide_render = True
-    collision.hide_viewport = True
+    hull_size = {"ignition": (1.83, 4.18), "finch": (1.76, 3.69), "rook": (1.87, 4.36)}[car_id]
+    collision = box(f"car_{car_id}_collision", (0, 0, .78),
+                    (hull_size[0], hull_size[1], .62), m["trim"], .0)
+    export([*wheel_objects, collision], EXPORTS / f"vehicles/{car_id}_hardware.glb")
+    store_collection("Wheels and Brakes", wheel_objects)
+    hull = store_collection("Collision Hull", [collision])
+    hull.hide_render = True
+    hull.hide_viewport = True
     bpy.ops.wm.save_as_mainfile(filepath=str(SOURCES / f"{car_id}.blend"))
     print(f"REDLINE {car_id} shell LOD triangles: {budgets}", flush=True)
     if preview_dir:
