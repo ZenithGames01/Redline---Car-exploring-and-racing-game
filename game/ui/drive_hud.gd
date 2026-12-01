@@ -43,6 +43,7 @@ var _readouts: Array[Control] = []
 var _settings: Control
 var _photo: Control
 var _guide: VBoxContainer
+var _guide_pause: Button
 var _perf: Label
 var _perf_panel: Control
 var _perf_timer := 0.0
@@ -358,7 +359,7 @@ func _build_pause() -> void:
 	_button(tools, "Settings", _open_settings)
 	_button(tools, "Photo mode", _open_photo.bind(true))
 	if not region:
-		_button(tools, "Replay driving guide", _repeat_guide)
+		_guide_pause = _button(tools, "Replay driving guide", _toggle_guide)
 	_view = OptionButton.new()
 	for camera_name in camera.CAMERA_NAMES:
 		_view.add_item(camera_name)
@@ -420,8 +421,11 @@ func _set_map(open: bool) -> void:
 		_map_menu.hide()
 
 
-func _repeat_guide() -> void:
-	_guide.start()
+func _toggle_guide() -> void:
+	if _guide.active:
+		_guide.finish()
+	else:
+		_guide.start()
 	_set_paused(false)
 
 
@@ -457,6 +461,7 @@ func _set_paused(paused: bool) -> void:
 		get_parent().stop_feedback()
 		if _station != null:
 			_station.select(get_parent().station)
+			_guide_pause.text = "Skip driving guide" if _guide.active else "Replay driving guide"
 		_view.select(camera.mode)
 		_resume.grab_focus()
 

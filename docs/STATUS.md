@@ -170,6 +170,7 @@ Dialogue uses on-screen text with structured speaker, emotion, and trigger field
 - [x] Guide the player through throttle, steering, braking, camera switching, and a practice station. The guide is skippable and replayable.
 - [x] Batch Cinder Coast scenery by cell; keep the same collision, positions, and terrain. Keep the fog mission’s weather on retry.
 - [x] Run the rival driver for 30 simulated minutes, including 15 race starts and finishes with zero node growth.
+- [x] Measure the 1080p cloud renderer and package the Windows and Linux vertical slice for v0.1.0.
 - [ ] Playtest physical wheel feel, tune drift medals, and measure the 1080p target on a mid-range GPU.
 
 The release contains three cars, two story acts, and ten events. Rina’s radio cue and text dialogue ship with the slice. The next regions and additional vehicles follow in Phase 8. See the [release notes](RELEASE_NOTES.md) and [performance report](PERFORMANCE.md).

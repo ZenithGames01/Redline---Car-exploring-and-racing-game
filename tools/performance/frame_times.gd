@@ -5,6 +5,11 @@ func _initialize() -> void:
 
 func _run() -> void:
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var preferences := root.get_node("Preferences")
+	var quality := 0 if "--performance" in OS.get_cmdline_user_args() else 1
+	preferences.values.quality = quality
+	preferences.apply()
+	print("Quality · %s" % preferences.QUALITY[quality])
 	change_scene_to_file("res://world/coast/cinder_coast.tscn")
 	await scene_changed
 	var coast := current_scene

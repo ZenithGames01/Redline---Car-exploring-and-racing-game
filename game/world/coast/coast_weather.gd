@@ -33,7 +33,8 @@ func configure(session: Node3D) -> void:
 
 
 func tick(delta: float) -> void:
-	age += delta
+	if not _closed:
+		age += delta
 	refresh()
 
 

@@ -15,6 +15,7 @@ var _noise := FastNoiseLite.new()
 var _details: Dictionary[Vector2i, Node3D] = {}
 var _origin := Vector2i(65536, 65536)
 var _pending_details: Array[Vector2i] = []
+var _detail_range := 2
 var _tree: CylinderMesh
 var _lamps: Array[OmniLight3D] = []
 
@@ -375,13 +376,21 @@ func stream_at(at: Vector3) -> void:
 	for key in _details:
 		var detail := _details[key]
 		var distance := (key - origin).abs()
-		var in_range := distance.x <= 2 and distance.y <= 2
+		var in_range := distance.x <= _detail_range and distance.y <= _detail_range
 		if in_range and detail.get_parent() == null:
 			_pending_details.append(key)
 		elif not in_range and detail.get_parent() != null:
 			remove_child(detail)
 	_pending_details.sort_custom(_near_first)
 	set_process(not _pending_details.is_empty())
+
+
+func set_detail_range(cells: int, at: Vector3) -> void:
+	if _detail_range == cells:
+		return
+	_detail_range = cells
+	_origin = Vector2i(65536, 65536)
+	stream_at(at)
 
 
 func _near_first(a: Vector2i, b: Vector2i) -> bool:

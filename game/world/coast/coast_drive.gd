@@ -36,6 +36,8 @@ func _ready() -> void:
 		_traffic.append(driver)
 	_daylight = ATMOSPHERE.new()
 	_sun = $CoastSun
+	Preferences.changed.connect(_apply_quality)
+	_apply_quality()
 	_headlights = SpotLight3D.new()
 	_headlights.position = Vector3(0, 0.06, -1.97)
 	_headlights.rotation_degrees.x = -6.0
@@ -164,3 +166,11 @@ func _set_clock() -> void:
 	_headlights.light_energy = lerpf(6.4, 0.0, smoothstep(0.08, 0.75, _sun.light_energy))
 	_headlights.visible = _headlights.light_energy > 0.01
 	land.set_night(_sun.light_energy < 0.55)
+
+
+func _apply_quality() -> void:
+	var quality: int = Preferences.values.quality
+	land.set_detail_range(1 if quality == 0 else 2, car.position)
+	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if quality == 0 \
+		else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	_sun.directional_shadow_max_distance = [65.0, 150.0, 190.0][quality]

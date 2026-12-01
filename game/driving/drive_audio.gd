@@ -27,6 +27,7 @@ var _radio: AudioStreamPlayer
 var _gear := 1
 var _sample := 0.0
 var _throttle := 0.0
+var _music_mix := 0.0
 var _exhaust := 0.0
 var _last_speed := 0.0
 var _last_load := 0.0
@@ -88,8 +89,9 @@ func _update_mix(delta: float) -> void:
 	_tire.volume_db = _volume(smoothstep(2.0, 12.0, speed) * (slip * 0.57 + rough * 0.22))
 	_wind.volume_db = _volume(smoothstep(12.0, 68.0, speed) * 0.44)
 	_rain.volume_db = _volume(rain * 0.45)
-	_music.volume_db = _volume(0.39 - race_intensity * 0.17)
-	_race_music.volume_db = _volume(race_intensity * 0.38)
+	_music_mix = lerpf(_music_mix, race_intensity, 1.0 - exp(-4.0 * delta))
+	_music.volume_db = _volume(0.39 - _music_mix * 0.17)
+	_race_music.volume_db = _volume(_music_mix * 0.38)
 	_one_shots(speed, load_change, delta)
 
 

@@ -20,6 +20,12 @@ func read_controls(one_handed := false) -> void:
 	shift = int(Input.is_action_just_pressed("shift_up"))
 	shift -= int(Input.is_action_just_pressed("shift_down"))
 	if one_handed:
+		throttle = maxf(throttle, float(Input.is_physical_key_pressed(KEY_UP)))
+		brake = maxf(brake, float(Input.is_physical_key_pressed(KEY_DOWN)))
+		var left := float(Input.is_physical_key_pressed(KEY_LEFT))
+		var right := float(Input.is_physical_key_pressed(KEY_RIGHT))
+		if left != right:
+			steer = right - left
 		var shift_held := Input.is_physical_key_pressed(KEY_SHIFT)
 		if shift_held and Input.is_physical_key_pressed(KEY_DOWN):
 			reverse = true

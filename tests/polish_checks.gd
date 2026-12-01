@@ -79,14 +79,25 @@ func _test_guide() -> void:
 	await _ticks(8)
 	_check("Starting a station completes and saves the guide",
 		_settings.values.tutorial_done and not hud._guide.active)
-	hud._repeat_guide()
+	hud._toggle_guide()
 	_check("You can replay the driving guide", hud._guide.active and hud._guide._step == 0)
-	hud._guide.finish()
+	hud._set_paused(true)
+	_check("The pause menu offers a controller-focusable tutorial skip",
+		hud._guide_pause.focus_mode == Control.FOCUS_ALL
+		and hud._guide_pause.text == "Skip driving guide")
+	hud._guide_pause.pressed.emit()
+	_check("Skipping the guide returns to driving", not paused and not hud._guide.active)
 	_settings.change("one_hand", true)
+	_settings.set_key("accelerate", KEY_I)
 	_send_key(KEY_SHIFT, true)
 	await _ticks(12)
 	_check("One-handed Shift shortcut reaches the handbrake", track.car.controls.handbrake == 1.0)
 	_send_key(KEY_SHIFT, false)
+	_send_key(KEY_UP, true)
+	await _ticks(12)
+	_check("One-handed arrow controls remain available after a keyboard remap",
+		track.car.controls.throttle == 1.0)
+	_send_key(KEY_UP, false)
 	_settings.change("one_hand", false)
 
 
@@ -104,6 +115,13 @@ func _test_coast() -> void:
 	coast.events.leave()
 	_check("Returning to free roam restores the selected weather",
 		coast.car.road_weather == "wet_asphalt")
+	coast.events.begin_story({"course": "switchback_descent", "fog": true})
+	var weather_age: float = coast.weather.age
+	coast.weather.tick(205.0)
+	coast.events.retry()
+	_check("The fog mission keeps its conditions on retry without advancing free-roam weather",
+		coast.weather.mode == coast.weather.Weather.FOG and coast.weather.age == weather_age)
+	coast.events.leave()
 	_settings.change("weather", 0)
 	var summit: Vector3 = coast.route.points[coast.route.index_at_z(-1300.0)] + Vector3.UP * 0.83
 	coast.car.reset_at(Transform3D(Basis.IDENTITY, summit))
@@ -155,7 +173,7 @@ func _audio(coast: Node) -> void:
 		and engine.stream.loop_end == 22050 and engine.bus == "Engine" and engine.pitch_scale > idle
 		and car.rpm > RedlineCar.RPM_IDLE)
 	coast.events.begin(2)
-	await _ticks(8)
+	await _ticks(30)
 	_check("A closed event brings in the original racing music layer",
 		mixer.race_intensity == 1.0 and mixer._race_music.volume_db > -24.0)
 
