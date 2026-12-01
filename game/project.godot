@@ -10,6 +10,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 [autoload]
 
 GarageState="*res://garage/garage_state.gd"
+CampaignState="*res://story/campaign_state.gd"
 
 [display]
 
@@ -31,6 +32,10 @@ accelerate={
 brake={
 "deadzone": 0.15,
 "events": [Object(InputEventKey,"physical_keycode":83), Object(InputEventKey,"physical_keycode":4194322), Object(InputEventJoypadMotion,"axis":4,"axis_value":1.0)]
+}
+handbrake={
+"deadzone": 0.15,
+"events": [Object(InputEventKey,"physical_keycode":32), Object(InputEventJoypadButton,"button_index":0)]
 }
 steer_left={
 "deadzone": 0.15,
@@ -75,6 +80,10 @@ telemetry={
 event_menu={
 "deadzone": 0.15,
 "events": [Object(InputEventKey,"physical_keycode":74), Object(InputEventJoypadButton,"button_index":11)]
+}
+story_menu={
+"deadzone": 0.15,
+"events": [Object(InputEventKey,"physical_keycode":75), Object(InputEventJoypadButton,"button_index":14)]
 }
 world_map={
 "deadzone": 0.15,

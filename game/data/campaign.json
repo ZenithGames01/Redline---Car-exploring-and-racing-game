@@ -1,0 +1,103 @@
+[
+  {
+    "chapter": "ACT 1 · IGNITION", "title": "Open the Bay", "kind": "restore", "credits": 240,
+    "dialogue": [
+      {"speaker":"Dex","emotion":"warm","trigger":"garage_enter","line":"The lift works if you ask it twice. The kettle works if you ask it once."},
+      {"speaker":"Dex","emotion":"quiet","trigger":"prototype_inspected","line":"Ada left your name on the Prototype’s work order. The shell still needs work. Fit these pads to the running car and we can get to the docks."}
+    ]
+  },
+  {
+    "chapter": "ACT 1 · IGNITION", "title": "First Heat", "kind": "race", "credits": 240,
+    "heat": {"course":"dock_dash","rival_seconds":0,"target":45},
+    "dialogue": [
+      {"speaker":"Rina","emotion":"focused","trigger":"briefing","line":"Docks are clear. Brake at the blue gate and give the tires a moment to take a set. Cross all four gates and I’ll put you on the grid."}
+    ]
+  },
+  {
+    "chapter": "ACT 1 · IGNITION", "title": "Three Turns Home", "kind": "race", "credits": 380,
+    "heat": {"course":"quay_loop","rival":"Inez Bell","rival_seconds":75,"target":125},
+    "dialogue": [
+      {"speaker":"Inez","emotion":"direct","trigger":"briefing","line":"I’ll show you the line. Brake before each arrow, turn once, and wait until you can see the exit to get back on the throttle."}
+    ]
+  },
+  {
+    "chapter": "ACT 1 · IGNITION", "title": "The Dry Dock", "kind": "note", "credits": 180,
+    "note": {"id":"dry_dock","title":"The hot tire","location":[-96,0,-222],"hint":"Take the west dock road. Look for Ada’s recording south of the third junction."},
+    "dialogue": [
+      {"speaker":"Tobias","emotion":"thoughtful","trigger":"briefing","line":"Ada left a recorder in the old car at the dry dock. The crew moved the shell, but the recorder is still by the west road."},
+      {"speaker":"Ada","emotion":"thoughtful","trigger":"note_collected","line":"The left front read hot on my gauge. The league screen said it was getting cooler. I ran it again."}
+    ]
+  },
+  {
+    "chapter": "ACT 1 · IGNITION", "title": "Last Permit", "kind": "race", "credits": 230,
+    "heat": {"course":"tunnel_dash","rival":"Inez Bell","rival_seconds":16,"target":35},
+    "dialogue": [
+      {"speaker":"Inez","emotion":"dry","trigger":"briefing","line":"Yellow paint gets slick under the tunnel. First heat here, second at the dock. Rina will handle the permit if you finish both."}
+    ]
+  },
+  {
+    "chapter": "ACT 1 · IGNITION", "title": "Last Permit · Final Heat", "kind": "race", "credits": 530,
+    "heat": {"course":"dock_loop","rival":"Inez Bell","rival_seconds":77,"target":130},
+    "dialogue": [
+      {"speaker":"Rina","emotion":"focused","trigger":"briefing","line":"Two laps for the entry permit. You put the garage’s name on the line by showing up. Bring the car home clean."}
+    ]
+  },
+  {
+    "chapter": "ACT 2 · SWITCHBACKS", "title": "Third Marker", "kind": "race", "credits": 260,
+    "heat": {"course":"switchback_climb","target":125},
+    "dialogue": [
+      {"speaker":"Kenji","emotion":"guarded","trigger":"briefing","line":"Inez called. The permit’s yours. If you want to understand Ada’s times, climb to Signal Point and check the old post at the finish."}
+    ]
+  },
+  {
+    "chapter": "ACT 2 · SWITCHBACKS", "title": "Third Marker · The Recording", "kind": "note", "credits": 170,
+    "note": {"id":"third_marker","title":"Between recorders","z":-1350,"hint":"Follow the pass uphill. The recording is on the road at Signal Point, just beyond the garage pull-off."},
+    "dialogue": [
+      {"speaker":"Kenji","emotion":"direct","trigger":"briefing","line":"You’re looking for a green beacon by the old post. Wherever you left the car, the summit road still runs right past it."},
+      {"speaker":"Ada","emotion":"matter_of_fact","trigger":"note_collected","line":"Between the crest and the third marker there’s no second recorder. The same sensor reaches both dashboards. So which one is changing the number?"}
+    ]
+  },
+  {
+    "chapter": "ACT 2 · SWITCHBACKS", "title": "The Long Outside", "kind": "race", "credits": 210,
+    "heat": {"course":"ridge_drift","target":0},
+    "dialogue": [
+      {"speaker":"Kenji","emotion":"curious","trigger":"briefing","line":"Try the outside line on Ridge Drift. Use a tap of the handbrake to get the rear moving. Keep the car on the road and finish the route so we can compare."}
+    ]
+  },
+  {
+    "chapter": "ACT 2 · SWITCHBACKS", "title": "Compare Setups", "kind": "choice", "credits": 110,
+    "dialogue": [
+      {"speaker":"Kenji","emotion":"curious","trigger":"briefing","line":"You picked up the throttle by the marker. Did you see something I missed? Share your setup and I’ll lend you tires. If the build stays in your garage, I’ll give you my pace notes."}
+    ]
+  },
+  {
+    "chapter": "ACT 2 · SWITCHBACKS", "title": "Hold Your Line", "kind": "race", "credits": 300,
+    "heat": {"course":"switchback_descent","target":120,"fog":true},
+    "dialogue": [
+      {"speaker":"Rina","emotion":"focused","trigger":"briefing","line":"Fog’s down on the pass. Take the descent alone. Look for lit gates and leave room before the bend."},
+      {"speaker":"Kenji","emotion":"helpful","trigger":"setup","line":"Those tires are yours for the pass. Keep a steady wheel when the fog takes away the far side of a curve."},
+      {"speaker":"Kenji","emotion":"helpful","trigger":"notes","line":"My notes mark the blind left after the second gate. Take the next two bends in the same gear and leave a beat before you accelerate."}
+    ]
+  },
+  {
+    "chapter": "ACT 2 · SWITCHBACKS", "title": "Room for Two · Chase", "kind": "race", "credits": 320,
+    "heat": {"course":"switchback_climb","rival":"Kenji Aoki","rival_car":"rook","rival_seconds":82,"lead":14,"target":14},
+    "dialogue": [
+      {"speaker":"Kenji","emotion":"competitive","trigger":"briefing","line":"I start ahead. Keep me in sight and finish no more than fourteen seconds back. My copy of Ada’s schedule is waiting at the bottom."}
+    ]
+  },
+  {
+    "chapter": "ACT 2 · SWITCHBACKS", "title": "Room for Two · Lead", "kind": "race", "credits": 600,
+    "heat": {"course":"switchback_descent","rival":"Kenji Aoki","rival_car":"rook","rival_seconds":82,"lead":-14,"target":10},
+    "dialogue": [
+      {"speaker":"Kenji","emotion":"competitive","trigger":"briefing","line":"Your turn to lead. If I get ahead, finish within ten seconds. I need to see where Ada could have pulled off without dropping out of a run."}
+    ]
+  },
+  {
+    "chapter": "ACT 2 · SWITCHBACKS", "title": "Ada’s Schedule", "kind": "end", "credits": 0,
+    "dialogue": [
+      {"speaker":"Kenji","emotion":"earnest","trigger":"briefing","line":"Here’s the schedule. Ada booked a second lane out on the Flats under Mara’s name. If she wanted a number she could trust, that’s where I’d look."},
+      {"speaker":"Dex","emotion":"hopeful","trigger":"briefing","line":"I’ll keep the bay open. Bring the schedule back when you’re ready."}
+    ]
+  }
+]

@@ -50,7 +50,10 @@ func _ready() -> void:
 	$Hud.setup_region(self)
 	print_verbose("REDLINE Cinder Coast ready")
 	var window := get_tree().root
-	if "--coast-events" in OS.get_cmdline_user_args() and not window.has_meta(&"opened_events"):
+	if window.has_meta(&"story_mode"):
+		window.remove_meta(&"story_mode")
+		$Hud.setup_campaign(self)
+	elif "--coast-events" in OS.get_cmdline_user_args() and not window.has_meta(&"opened_events"):
 		window.set_meta(&"opened_events", true)
 		$Hud._events.show_events.call_deferred()
 
@@ -79,6 +82,10 @@ func set_event_traffic(enabled: bool) -> void:
 		driver.visible = enabled
 		driver.set_physics_process(enabled)
 		driver.collision_layer = 4 if enabled else 0
+
+
+func set_story_fog(enabled: bool) -> void:
+	$WorldEnvironment.environment.fog_density = 0.013 if enabled else 0.00083
 
 
 func _reset_car() -> void:

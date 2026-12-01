@@ -73,6 +73,7 @@ var brake_temperature := 22.0
 var damage := 0.0
 var speed := 0.0
 var steer_angle := 0.0
+var draft_factor := 0.0
 
 var _shift_delay := 0.0
 var _clutch := 0.0
@@ -273,7 +274,11 @@ func _apply_wheels(state: PhysicsDirectBodyState3D, brake: float) -> void:
 		if abs_enabled and absf(speed) > 3.0:
 			abs_factor = lerpf(1.0, 0.40, smoothstep(0.12, 0.46, absf(wheel.slip_ratio)))
 		var braking := brake * brake_force * bias * fade * abs_factor
-		wheel.step(state, self, output[index], braking)
+		var drive_torque := output[index]
+		if not wheel.is_front:
+			braking += controls.handbrake * brake_force * 0.82
+			drive_torque *= 1.0 - controls.handbrake
+		wheel.step(state, self, drive_torque, braking)
 
 
 func _throttle_request() -> float:
@@ -326,7 +331,7 @@ func _peak_driven_slip() -> float:
 
 func _apply_chassis_forces(state: PhysicsDirectBodyState3D) -> void:
 	var velocity := state.linear_velocity
-	state.apply_central_force(-velocity * velocity.length() * aero_drag)
+	state.apply_central_force(-velocity * velocity.length() * aero_drag * (1.0 - draft_factor))
 	var aero_offset := state.transform.basis * Vector3(0, 0, -aero_balance * 2.0)
 	var downforce := Vector3.DOWN * speed * speed * aero_downforce
 	state.apply_central_force(downforce)

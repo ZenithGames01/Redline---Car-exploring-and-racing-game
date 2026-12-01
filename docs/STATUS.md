@@ -123,27 +123,40 @@ For the visual pass, the Linux renderer was exercised at 1280×720 on a software
 ### Next
 
 1. Playtest the new route and profile chunk transitions at target resolution.
-2. Add the first Harbor sprint and Switchback hill climb using the Phase 5 event framework.
-3. Expand the region around the first two districts as campaign content needs it.
+2. Expand the region around the first two districts as campaign content needs it.
 
 
-## Phase 5 · First racing events playable
+## Phase 5 · Events and AI playable
 
-- [x] Add a closed-road Harbor Sprint with the fixed-pace Quay Runner and a solo Switchback Hill Climb.
-- [x] Start both from free roam with the selected garage build. Use a three-second countdown and ordered gates with a wrong-way cue.
-- [x] Show event times, time medals and sprint results. Save the best run per car and event.
-- [x] Record a hill-climb ghost and replay it without collisions on later runs.
-- [x] Verify restart, return to free roam, save reload, and controller-accessible event entry.
-- [ ] Expand the roster to ten events, add circuit laps and drift scoring, and add tactical rival behavior and progression rewards.
+- [x] Add ten closed-course events across sprints, two-lap circuits, mountain time attacks and drift.
+- [x] Run ordered, directional checkpoints, lap counts, wrong-way cues, quick restarts, and results.
+- [x] Apply a rear handbrake and score forward, grounded drifts using speed, angle, route proximity and a chain multiplier.
+- [x] Show medals and save records per car. Replay best solo times as ghosts.
+- [x] Give Quay Runner four pace settings, corner-aware braking, lane changes around the player, and a wider line with a brief pace loss at lower settings.
+- [x] Award credits and reputation for the first medal and each improvement.
 
 ### Phase 5 playtest
 
-The scripted Rook run completed all five Harbor Sprint gates in 16.233 s and all ten hill-climb gates in 74.817 s. Both earned silver against the current thresholds. The checks also verify correct gate crossing direction, throttle lock during the countdown, retry, traffic restoration, and that a slower pass preserves the existing record and replay.
+The scripted Rook finished all ten events through normal driving inputs. It completed both laps of Quay Loop in 66.358 s, Dock Loop in 66.017 s, and Harbor Grand Loop in 136.858 s. Handbrake turns earned 73 points on Ridge Drift and 46 on Signal Drift. Separate scoring checks verify the chain multiplier and expiration. The Hill Climb ghost stores ten samples per second and keeps the earlier replay when a new run is slower.
 
-Quay Runner follows a fixed timed line and has no collision with the player's car. It is a pace opponent for the first event and does not overtake or adapt. The hill-climb ghost is stored locally at 10 samples per second for runs up to 180 seconds. The timer uses physics time and stops when game menus pause play.
+Quay Runner is a non-colliding waypoint opponent with a planned finish pace. It adjusts its line to leave room during passes. Drift medal balance, controller feel, and a long rival soak test remain open.
+
+## Phase 6 · Ignition and Switchbacks playable
+
+- [x] Open the story at the garage with the Prototype model, a camera cut, a driver profile and a starter brake service.
+- [x] Race Inez through the tunnel and docks to earn the Harbor permit, then climb to Signal Point.
+- [x] Find two of Ada’s recordings and read them again in the lap notes.
+- [x] Compare setups with Kenji. An offered tire loan or longer qualifying gap changes preparation for the mountain races.
+- [x] Add a fog time attack and finish the lead-and-chase finale with slipstream and gap scoring.
+- [x] Save credits, reputation, race preparation, ally choice, lap notes and progress. Offer a wider qualifying margin after two unsuccessful attempts.
+
+### Phase 6 playtest
+
+Run `PATH="$PWD/.venv/bin:$PATH" bash tools/ci/check.sh`. The campaign test starts from a clean profile at the title and drives all nine story heats. It checks both note proximity triggers, fog restoration, the pace-notes branch, race rewards, the optional tire purchase, and save reload after filing Ada’s schedule. The same command checks the free-roam event roster and the earlier driving, garage, and world systems.
+
+Dialogue uses on-screen text with structured speaker, emotion, and trigger fields. The opening economy covers campaign race preparation. The full shop, garage tiers and recorded performances are outside this increment.
 
 ### Next
 
-1. Add circuit and drift event rules, then finish the ten-event roster.
-2. Add adjustable rival pace and behavior, plus event rewards.
-3. Soak-test the race framework and check timing, handling and controller navigation on hardware.
+1. Playtest drift medal thresholds, Kenji’s close-following behavior and controller navigation on hardware.
+2. Profile the region and add the Phase 7 audio, weather and accessibility passes.

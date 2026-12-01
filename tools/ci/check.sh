@@ -17,6 +17,7 @@ run_godot() {
 }
 
 gdlint game tests
+cmp docs/story/campaign.json game/data/campaign.json
 run_godot --editor --import
 run_godot --fixed-fps 120 --script "$repo_root/tests/foundation_smoke.gd"
 run_godot --disable-render-loop --fixed-fps 120 \
@@ -29,3 +30,5 @@ python3 tools/blender/validate_exports.py
 run_godot --disable-render-loop --fixed-fps 120 --script "$repo_root/tests/art_checks.gd"
 run_godot --disable-render-loop --fixed-fps 120 --script "$repo_root/tests/coast_checks.gd"
 run_godot --disable-render-loop --fixed-fps 120 --script "$repo_root/tests/event_checks.gd"
+XDG_DATA_HOME="$test_data/campaign" run_godot --disable-render-loop --fixed-fps 120 \
+  --script "$repo_root/tests/campaign_checks.gd"

@@ -32,6 +32,8 @@ func _run() -> void:
 	await _wait_frames(8)
 	_check("Returning to free roam restores traffic", not paused and _traffic_enabled(true))
 	await _check_controller_menu()
+	await _check_roster()
+	_check_drift_scoring()
 	print("Coast event checks finished with %d failure(s)" % _failures)
 	quit(int(_failures > 0))
 
@@ -40,7 +42,8 @@ func _check_countdown() -> void:
 	_key(KEY_J, true)
 	await _wait_frames(8)
 	_key(KEY_J, false)
-	_check("J opens the two-event menu", paused and _panel.menu_open)
+	_check("J opens the ten-event menu",
+		paused and _panel.menu_open and _panel._launch_buttons.size() == 10)
 	_panel._launch_buttons[0].pressed.emit()
 	await _wait_frames(8)
 	_check("Event starts the countdown and closes traffic", not paused and _traffic_enabled(false))
@@ -56,16 +59,16 @@ func _check_countdown() -> void:
 
 func _check_race_rules() -> void:
 	var course: CoastEvent = _race.current
-	var center := course.route.points[course.gates[0]]
-	var forward := course.route.forward_at(course.gates[0])
-	var right := course.route.right_at(course.gates[0])
+	var center := course.points[course.gates[0]]
+	var forward := course.forward_at(course.gates[0])
+	var right := course.right_at(course.gates[0])
 	_check("Gate counts a forward crossing through its width",
 		course.crosses(0, center - forward * 10.0, center + forward * 10.0))
 	_check("Gate ignores backward crossings and crossings outside the road",
 		not course.crosses(0, center + forward, center - forward)
 		and not course.crosses(0, center - forward + right * 8, center + forward + right * 8))
 
-	var later := course.route.points[course.gates[1]]
+	var later := course.points[course.gates[1]]
 	_check("Crossing a later gate cannot skip the current checkpoint",
 		not course.crosses(0, later - forward * 2.0, later + forward * 2.0))
 	while _race.stage == _race.Stage.COUNTDOWN:
@@ -102,26 +105,63 @@ func _drive_event(index: int, pace: float) -> void:
 		await physics_frame
 	var course: CoastEvent = _race.current
 	var point := course.start
-	for step in range(120 * 112):
-		point = _nearest_forward(course.route, point)
-		var look := mini(point + 3, course.route.points.size() - 1)
-		_point_at(course.route.points[look], pace)
+	var seen_lap := 1
+	var drift_run: bool = course.is_drift and _race.story_heat.is_empty()
+	var handbrake_steps := 0
+	var drift_ticks := 0
+	for step in range(120 * 180):
+		if _race.lap > seen_lap:
+			seen_lap = _race.lap
+			point = course.start
+		point = _nearest_forward(course, point)
+		var look := mini(point + 3, course.points.size() - 1)
+		var target_speed := pace
+		if course.laps > 1:
+			look = _ahead(course, point, 4.8)
+			var stopping := _ahead(course, point, 17.0)
+			if course.forward_at(point).dot(course.forward_at(stopping)) < 0.992:
+				target_speed = 7.8
+		var goal := course.points[look]
+		if look >= course.gates[-1]:
+			goal += course.forward_at(look) * 5.0
+		_point_at(goal, target_speed)
+		if drift_run and drift_ticks < 4 and handbrake_steps == 0 and step % 90 == 0 \
+				and absf(Input.get_axis("steer_left", "steer_right")) > 0.14:
+			handbrake_steps = 22
+			drift_ticks += 1
+		if handbrake_steps > 0:
+			Input.action_press("handbrake")
+			handbrake_steps -= 1
+		else:
+			Input.action_release("handbrake")
 		await physics_frame
 		if _race.stage == _race.Stage.RESULT:
 			break
-	for action in ["accelerate", "brake", "steer_left", "steer_right"]:
+	for action in ["accelerate", "brake", "steer_left", "steer_right", "handbrake"]:
 		Input.action_release(action)
 	await _wait_frames(8)
 	_check("%s finished in %.3f s with all %d gates" % [course.title, _race.elapsed, _race.next_gate],
 		_race.stage == _race.Stage.RESULT and _race.next_gate == course.gates.size()
-		and paused and _panel._result.visible)
+		and seen_lap == course.laps and paused and _panel._result.visible)
+	if _race.stage != _race.Stage.RESULT:
+		print("Stopped at ", _coast.car.position, " course point ", point, " lap ", _race.lap)
+	if drift_run:
+		_check("%s earns %d pts from live handbrake turns" % [course.title, roundi(_race.drift.score)],
+			drift_ticks > 0 and _race.drift.score > 10.0 and _panel._result_time.text.contains("pts"))
 	if index == 0:
 		_check("Sprint ran the pace rival", _race.rival != null and _race.rival.elapsed > 5.0)
-	else:
+	elif index == 1 and _race.story_heat.is_empty():
 		_check("Climb is timed without a pace rival", _race.rival == null)
 
 
-func _nearest_forward(route: CoastRoute, index: int) -> int:
+func _ahead(course: CoastEvent, index: int, metres: float) -> int:
+	var distance := course.distances[index] + metres
+	while index < course.gates[-1] and course.distances[index] < distance:
+		index += 1
+	return index
+
+
+func _nearest_forward(route: CoastEvent, index: int) -> int:
 	var best := index
 	var distance := _coast.car.position.distance_squared_to(route.points[index]) as float
 	for next in range(index + 1, mini(route.points.size(), index + 14)):
@@ -204,6 +244,43 @@ func _check_controller_menu() -> void:
 		_panel.menu_open and _panel._launch_buttons[0].has_focus()
 	)
 	_panel.close_events()
+
+
+func _check_roster() -> void:
+	_panel._difficulty.select(2)
+	_panel._difficulty.item_selected.emit(2)
+	_check("Rival pace can be selected in the event menu", is_equal_approx(_race.rival_pace, 0.91))
+	_panel._difficulty.select(1)
+	_panel._difficulty.item_selected.emit(1)
+	var paces := [25.0, 20.0, 21.0, 21.0, 24.0, 18.8, 18.8, 17.3]
+	for index in range(2, 10):
+		await _drive_event(index, paces[index - 2])
+		_panel.dismiss_result()
+		_race.leave()
+		await _wait_frames(8)
+
+
+func _check_drift_scoring() -> void:
+	var points := DriftScore.new()
+	for step in range(260):
+		points.sample(1.0 / 120.0, 21.0, 32.0, true)
+	var earned := roundi(points.score)
+	_check("A sustained drift earns points and a higher multiplier", earned > 850
+		and points.multiplier == 2)
+	points.sample(0.25, 20.0, 45.0, false)
+	_check("Off-course sliding scores nothing during the chain grace period",
+		roundi(points.score) == earned and points.multiplier == 2)
+	points.sample(0.65, 20.0, 5.0, true)
+	_check("Driving straight expires the drift chain", points.multiplier == 1 and points.chain == 0)
+	var profile := EventRecords.new()
+	var path := "user://drift_test.json"
+	_check("Drift records keep the highest score per car",
+		profile.register_score("ridge_drift", "rook", earned)
+		and not profile.register_score("ridge_drift", "rook", earned - 1)
+		and profile.best_score("ridge_drift", "finch") == 0 and profile.save_to(path) == OK)
+	var loaded := EventRecords.new()
+	loaded.load_from(path)
+	_check("Drift records reload as points", loaded.best_score("ridge_drift", "rook") == earned)
 
 
 func _traffic_enabled(expected: bool) -> bool:

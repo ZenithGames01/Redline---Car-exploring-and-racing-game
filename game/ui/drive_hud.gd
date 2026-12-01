@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 const EVENT_PANEL := preload("res://world/events/event_panel.gd")
+const CAMPAIGN_PANEL := preload("res://story/campaign_panel.gd")
 const MAP_MENU := preload("res://world/coast/coast_map_menu.gd")
 const GRAPH := preload("res://ui/telemetry_graph.gd")
 const WHEEL_NAMES := ["FL", "FR", "RL", "RR"]
@@ -29,11 +30,13 @@ var _view: OptionButton
 var _sample_timer := 0.0
 var _map_menu: CenterContainer
 var _events: Control
+var _campaign: Control
 var _race: Node3D
 var _race_pause: Button
 var _notice: Label
 var _notice_panel: PanelContainer
 var _notice_time := 0.0
+var _readouts: Array[Control] = []
 
 
 func _ready() -> void:
@@ -65,7 +68,25 @@ func notify_discovery(message: String) -> void:
 	_notice_time = 4.0
 
 
+func setup_campaign(session: Node3D) -> void:
+	_campaign = CAMPAIGN_PANEL.new()
+	_root.add_child(_campaign)
+	_campaign.configure(session)
+	_campaign.open.call_deferred()
+
+func set_story_readouts(enabled: bool) -> void:
+	for panel in _readouts:
+		panel.visible = enabled
+	if not enabled:
+		_notice_panel.hide()
+		_debug.hide()
+
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if _campaign != null and _handle_story_menu(event):
+		get_viewport().set_input_as_handled()
+		return
 	if region and _handle_event_menu(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -84,6 +105,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("telemetry") and not get_tree().paused:
 		_debug.visible = not _debug.visible
 		get_viewport().set_input_as_handled()
+
+
+func _handle_story_menu(event: InputEvent) -> bool:
+	var open_request := event.is_action_pressed("story_menu")
+	if _campaign.menu_open and (open_request or event.is_action_pressed("pause")):
+		_campaign.close.call_deferred()
+		return true
+	if open_request and not get_tree().paused and not _race.active():
+		_campaign.open.call_deferred()
+		return true
+	return false
 
 
 func _handle_event_menu(event: InputEvent) -> bool:
@@ -137,6 +169,7 @@ func _process(delta: float) -> void:
 
 func _build_header() -> void:
 	var title := _box_at(Control.PRESET_TOP_LEFT, Vector2(22, 22), Vector2(240, 84))
+	_readouts.append(title.get_parent())
 	title.add_child(_label("REDLINE", 33, ACCENT))
 	_car_name = _label("TEST TRACK  /  IGNITION", 16, CREAM)
 	title.add_child(_car_name)
@@ -160,6 +193,7 @@ func update_car_name(name: String) -> void:
 
 func _build_gauges() -> void:
 	var content := _box_at(Control.PRESET_BOTTOM_RIGHT, Vector2(-363, -181), Vector2(341, 159))
+	_readouts.append(content.get_parent())
 	var numbers := HBoxContainer.new()
 	numbers.add_theme_constant_override("separation", 13)
 	content.add_child(numbers)
@@ -181,6 +215,7 @@ func _build_gauges() -> void:
 	content.add_child(_info)
 
 	var hints := _box_at(Control.PRESET_BOTTOM_LEFT, Vector2(22, -98), Vector2(570, 76))
+	_readouts.append(hints.get_parent())
 	hints.add_child(_label("WASD DRIVE   R REVERSE   V THIRD PERSON   C VIEW   T RESET", 15, CREAM))
 	var secondary := "F2 TELEMETRY   ESC STATIONS & OPTIONS"
 	if region:

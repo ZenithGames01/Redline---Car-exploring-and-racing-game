@@ -6,6 +6,7 @@ const SAMPLE_LIMIT := 1801
 const PATH := "user://coast_events.json"
 
 var times: Dictionary = {}
+var scores: Dictionary = {}
 var replays: Dictionary = {}
 
 
@@ -15,20 +16,40 @@ func load_from(path: String = PATH) -> void:
 	if not body is Dictionary or not body.get("times") is Dictionary:
 		return
 	var version: Variant = body.get("version")
-	if version == 1 or version == 2:
+	if version == 1 or version == 2 or version == 3:
 		times = body["times"]
+		scores = {}
 		replays = {}
-		if version == 2 and body.get("replays") is Dictionary:
+		if version != 1 and body.get("replays") is Dictionary:
 			replays = body["replays"]
+		if version == 3 and body.get("scores") is Dictionary:
+			scores = body["scores"]
 
 
 func best(event_id: String, car_id: String) -> float:
-	var results: Variant = times.get(event_id)
+	return _best_metric(times, event_id, car_id, 3600.0)
+
+
+func best_score(event_id: String, car_id: String) -> int:
+	return int(_best_metric(scores, event_id, car_id, 100000000.0))
+
+
+func _best_metric(entries: Dictionary, event_id: String, car_id: String, limit: float) -> float:
+	var results: Variant = entries.get(event_id)
 	if results is Dictionary:
 		var entry: Variant = results.get(car_id)
-		if (entry is float or entry is int) and float(entry) > 0.0 and float(entry) < 3600.0:
+		if (entry is float or entry is int) and float(entry) > 0.0 and float(entry) < limit:
 			return float(entry)
 	return 0.0
+
+
+func register_score(event_id: String, car_id: String, points: int) -> bool:
+	if points <= best_score(event_id, car_id) or points >= 100000000:
+		return false
+	if not scores.get(event_id) is Dictionary:
+		scores[event_id] = {}
+	scores[event_id][car_id] = points
+	return true
 
 
 func register(event_id: String, car_id: String, seconds: float, frames: Array = []) -> bool:
@@ -91,7 +112,8 @@ func save_to(path: String = PATH) -> Error:
 	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
-	file.store_string(JSON.stringify({"version": 2, "times": times, "replays": replays}))
+	file.store_string(JSON.stringify({"version": 3, "times": times, "scores": scores,
+		"replays": replays}))
 	var status := file.get_error()
 	file.close()
 	if status != OK:

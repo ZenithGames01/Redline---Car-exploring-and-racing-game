@@ -67,7 +67,10 @@ jobs:
           build/linux/redline.x86_64 --headless --verbose --quit-after 60 -- --coast-events 2>&1 |
             tee build/coast-smoke.log
           grep -F 'REDLINE Coast Events menu ready' build/coast-smoke.log
-          if grep -E 'SCRIPT ERROR:|^ERROR:' build/{linux,garage,coast}-smoke.log; then exit 1; fi
+          build/linux/redline.x86_64 --headless --verbose --quit-after 60 -- --story 2>&1 |
+            tee build/story-smoke.log
+          grep -F 'REDLINE Story ready' build/story-smoke.log
+          if grep -E 'SCRIPT ERROR:|^ERROR:' build/{linux,garage,coast,story}-smoke.log; then exit 1; fi
           for platform in linux windows; do
             cp LICENSE README.md docs/CREDITS.md "build/$platform/"
           done
@@ -88,22 +91,29 @@ jobs:
         with:
           name: redline-${{ github.run_id }}-desktop
           path: desktop
-      - name: Launch the exported Coast Events menu
+      - name: Launch exported events and story
         shell: pwsh
         run: |
           Expand-Archive desktop/redline-windows-x86_64.zip -DestinationPath windows-build
           Push-Location windows-build
-          $game = Start-Process -FilePath .\redline.exe -PassThru -ArgumentList @(
-            '--headless', '--verbose', '--quit-after', '60',
-            '--log-file', 'windows-smoke.log', '--', '--coast-events'
-          )
-          if (-not $game.WaitForExit(30000)) {
-            Stop-Process -Id $game.Id
-            throw 'REDLINE startup timed out'
+          $routes = @{
+            'coast-events' = 'REDLINE Coast Events menu ready'
+            'story' = 'REDLINE Story ready'
           }
-          if ($game.ExitCode -ne 0) { throw "REDLINE exited with code $($game.ExitCode)" }
-          $log = Get-Content windows-smoke.log -Raw
-          if ($log -notmatch 'REDLINE Coast Events menu ready') { throw 'The Coast Events menu did not open' }
-          if ($log -match '(?m)^(SCRIPT )?ERROR:') { throw $log }
-          Write-Host 'PASS Windows Coast Events menu opened without engine errors'
+          foreach ($route in $routes.Keys) {
+            $logFile = "$route-smoke.log"
+            $game = Start-Process -FilePath .\redline.exe -PassThru -ArgumentList @(
+              '--headless', '--verbose', '--quit-after', '60',
+              '--log-file', $logFile, '--', "--$route"
+            )
+            if (-not $game.WaitForExit(30000)) {
+              Stop-Process -Id $game.Id
+              throw "REDLINE startup timed out for $route"
+            }
+            if ($game.ExitCode -ne 0) { throw "REDLINE exited with code $($game.ExitCode)" }
+            $log = Get-Content $logFile -Raw
+            if ($log -notmatch $routes[$route]) { throw "The $route screen did not open" }
+            if ($log -match '(?m)^(SCRIPT )?ERROR:') { throw $log }
+            Write-Host "PASS Windows $route opened without engine errors"
+          }
           Pop-Location
