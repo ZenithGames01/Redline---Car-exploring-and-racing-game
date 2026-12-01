@@ -11,6 +11,7 @@ var _slots: OptionButton
 var _parts: OptionButton
 var _profile: Label
 var _part_summary: Label
+var _installed: Label
 var _feedback: Label
 var _comparison: Label
 var _score: Label
@@ -110,6 +111,8 @@ func _build_workbench(parent: VBoxContainer) -> void:
 	_parts.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_parts.item_selected.connect(func(_index: int) -> void: _describe_part())
 	choices.add_child(_parts)
+	_installed = _label("", 14, PAPER)
+	parent.add_child(_installed)
 	_part_summary = _label("", 14, MUTED)
 	_part_summary.custom_minimum_size.y = 40
 	_part_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -223,6 +226,10 @@ func _load_parts() -> void:
 
 
 func _describe_part() -> void:
+	var slot := _slots.get_item_text(_slots.selected)
+	var equipped: String = GarageState.active_build()["installed"].get(slot, "")
+	var display_name := GarageState.catalog.part_name(equipped) if not equipped.is_empty() else "Stock"
+	_installed.text = "Fitted   /   " + display_name
 	var id := _current_ids[_parts.selected]
 	if id.is_empty():
 		_part_summary.text = "Factory setup for this slot. Part Lab installs are free."
@@ -242,7 +249,9 @@ func _apply_part() -> void:
 	if not issue.is_empty():
 		_feedback.text = issue
 		return
-	_feedback.text = "Installed %s." % _parts.get_item_text(_parts.selected)
+	var chosen := _parts.get_item_text(_parts.selected)
+	_feedback.text = "Factory part restored." if _parts.selected == 0 else "Installed %s." % chosen
+	_describe_part()
 	_refresh_build()
 	_save()
 

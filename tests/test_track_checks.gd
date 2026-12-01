@@ -20,6 +20,7 @@ func _run() -> void:
 	await _station_contacts()
 	await _surface_road()
 	await _jump()
+	await _banked_camera()
 	await _check_manual_and_reverse()
 	_check_wheel_signal()
 	print("Test Track checks finished with %d failure(s)" % _failures)
@@ -103,18 +104,73 @@ func _jump() -> void:
 	var lifted := false
 	var landed := false
 	var max_height := 0.0
+	var camera_frames := 0
+	var centered_frames := 0
 	Input.action_press("accelerate")
 	for tick in range(HZ * 9):
 		await physics_frame
 		if _car.position.z < -124.0:
 			max_height = maxf(max_height, _car.position.y)
-			lifted = lifted or (_loaded_count() == 0 and _car.position.y > 1.9)
+			if _loaded_count() == 0 and _car.position.y > 1.9:
+				lifted = true
+				camera_frames += 1
+				centered_frames += int(_camera_has_car())
 			if lifted and _loaded_count() >= 3 and _car.position.z < -138.0:
 				landed = true
 				break
 	Input.action_release("accelerate")
 	_check("jump lifts all four tires and lands (%.2f m peak)" % max_height, lifted and landed)
 	_check("jump leaves finite chassis state", _car.transform.is_finite())
+	_check(
+		"Third Person keeps the car and level horizon during the jump",
+		camera_frames > 15 and float(centered_frames) / camera_frames >= 0.98
+	)
+
+
+func _camera_has_car() -> bool:
+	var camera := _track.get_node("DriveCamera") as Camera3D
+	return (
+		camera.is_position_in_frustum(_car.position)
+		and absf(camera.basis.x.dot(Vector3.UP)) < 0.015
+		and (camera.position - _car.position).length() > 2.5
+	)
+
+
+func _banked_camera() -> void:
+	_track.select_station(3)
+	await _ticks(30)
+	var radius := 34.5
+	var on_bank := 0
+	var framed := 0
+	for step in range(HZ * 10):
+		var inward := (TrackStations.BANK_CENTER - _car.position).slide(Vector3.UP)
+		var offset := inward.length() - radius
+		inward = inward.normalized()
+		var heading := (inward.cross(Vector3.UP) + inward * clampf(offset / 5.5, -0.65, 0.65))
+		var forward := (-_car.basis.z).slide(Vector3.UP).normalized()
+		var error := -forward.signed_angle_to(heading.normalized(), Vector3.UP)
+		var steering := clampf(0.19 + error * 2.5, -1.0, 1.0)
+		_set_bank_inputs(steering)
+		await physics_frame
+		if step >= HZ * 2 and absf(offset) < 3.0 and absf(_car.basis.x.y) > 0.05:
+			on_bank += 1
+			framed += int(_camera_has_car())
+	for action in ["accelerate", "steer_left", "steer_right"]:
+		Input.action_release(action)
+	_check(
+		"Third Person stays level on the driving line of the banked turn (%d frames)" % on_bank,
+		on_bank > 600 and float(framed) / on_bank >= 0.98
+	)
+
+
+func _set_bank_inputs(steering: float) -> void:
+	Input.action_press("accelerate", clampf((12.0 - _car.speed) * 0.22 + 0.22, 0.0, 1.0))
+	if steering >= 0.0:
+		Input.action_release("steer_left")
+		Input.action_press("steer_right", steering)
+	else:
+		Input.action_release("steer_right")
+		Input.action_press("steer_left", -steering)
 
 
 func _check_manual_and_reverse() -> void:

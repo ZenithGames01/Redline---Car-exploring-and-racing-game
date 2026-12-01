@@ -164,27 +164,52 @@ func _acceleration_checks() -> void:
 	root.add_child(floor_body)
 	var car := CAR.instantiate() as RedlineCar
 	root.add_child(car)
-	var stock := await _run_to_speed(car, _catalog.stats_for("ignition"))
-	var build := _with_requirements("boost_large")
-	build.merge({"Tires": "tire_sport", "ECU": "ecu_safe"})
-	var tuned := await _run_to_speed(car, _catalog.stats_for("ignition", build))
-	_check("parts change 0–100 time %.2f → %.2f s" % [stock, tuned], tuned < stock - 0.4)
+	var road_kit := {"Tires": "tire_sport", "ECU": "ecu_safe", "Brakes": "brake_kit"}
+	var configurations := {
+		"ignition": {"Induction": "boost_large", "Internals": "internals_forged",
+			"Cooling": "cooler_front"},
+		"finch": {"Intake": "intake_runner", "Exhaust": "exhaust_race"},
+		"rook": {"Internals": "internals_forged", "Cams": "cams_race"},
+	}
+	for car_id: String in CarCatalog.CAR_IDS:
+		var build: Dictionary = configurations[car_id].duplicate()
+		build.merge(road_kit)
+		var stock := await _measure_run(car, _catalog.stats_for(car_id))
+		var tuned := await _measure_run(car, _catalog.stats_for(car_id, build))
+		_check(
+			"%s 0–100: %.2f → %.2f s" % [car_id, stock.x, tuned.x],
+			tuned.x < stock.x - 0.2 and stock.x < 10.0
+		)
+		_check(
+			"%s 100–0: %.2f → %.2f m" % [car_id, stock.y, tuned.y],
+			tuned.y < stock.y - 1.0 and tuned.y > 18.0 and stock.y < 58.0
+		)
 	car.queue_free()
 	floor_body.queue_free()
 
 
-func _run_to_speed(car: RedlineCar, stats: Dictionary) -> float:
+func _measure_run(car: RedlineCar, stats: Dictionary) -> Vector2:
 	car.controls = DriveInput.new()
 	car.apply_build(stats)
 	car.reset_at(Transform3D(Basis.IDENTITY, Vector3(0, 0.83, 0)))
 	for step in range(HZ):
 		await physics_frame
 	car.controls.throttle = 1
-	for step in range(HZ * 10):
+	var frames := 0
+	while car.speed < 100.0 / 3.6 and frames < HZ * 10:
 		await physics_frame
-		if car.speed >= 100.0 / 3.6:
-			return float(step + 1) / HZ
-	return 10.0
+		frames += 1
+	if frames == HZ * 10:
+		return Vector2(10.0, INF)
+
+	var origin := car.position
+	car.controls.throttle = 0
+	car.controls.brake = 1
+	for step in range(HZ * 6):
+		await physics_frame
+		if car.linear_velocity.length() < 0.25:
+			return Vector2(float(frames) / HZ, car.position.distance_to(origin))
+	return Vector2(float(frames) / HZ, INF)
 
 
 func _check(label: String, ok: bool) -> void:
