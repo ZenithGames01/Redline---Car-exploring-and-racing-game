@@ -125,3 +125,25 @@ For the visual pass, the Linux renderer was exercised at 1280×720 on a software
 1. Playtest the new route and profile chunk transitions at target resolution.
 2. Add the first Harbor sprint and Switchback hill climb using the Phase 5 event framework.
 3. Expand the region around the first two districts as campaign content needs it.
+
+
+## Phase 5 · First racing events playable
+
+- [x] Add a closed-road Harbor Sprint with the fixed-pace Quay Runner and a solo Switchback Hill Climb.
+- [x] Start both from free roam with the selected garage build. Use a three-second countdown and ordered gates with a wrong-way cue.
+- [x] Show event times, time medals and sprint results. Save the best run per car and event.
+- [x] Record a hill-climb ghost and replay it without collisions on later runs.
+- [x] Verify restart, return to free roam, save reload, and controller-accessible event entry.
+- [ ] Expand the roster to ten events, add circuit laps and drift scoring, and add tactical rival behavior and progression rewards.
+
+### Phase 5 playtest
+
+The scripted Rook run completed all five Harbor Sprint gates in 16.233 s and all ten hill-climb gates in 74.817 s. Both earned silver against the current thresholds. The checks also verify correct gate crossing direction, throttle lock during the countdown, retry, traffic restoration, and that a slower pass preserves the existing record and replay.
+
+Quay Runner follows a fixed timed line and has no collision with the player's car. It is a pace opponent for the first event and does not overtake or adapt. The hill-climb ghost is stored locally at 10 samples per second for runs up to 180 seconds. The timer uses physics time and stops when game menus pause play.
+
+### Next
+
+1. Add circuit and drift event rules, then finish the ten-event roster.
+2. Add adjustable rival pace and behavior, plus event rewards.
+3. Soak-test the race framework and check timing, handling and controller navigation on hardware.

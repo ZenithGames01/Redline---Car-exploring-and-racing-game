@@ -1,5 +1,6 @@
 extends CanvasLayer
 
+const EVENT_PANEL := preload("res://world/events/event_panel.gd")
 const MAP_MENU := preload("res://world/coast/coast_map_menu.gd")
 const GRAPH := preload("res://ui/telemetry_graph.gd")
 const WHEEL_NAMES := ["FL", "FR", "RL", "RR"]
@@ -27,6 +28,9 @@ var _station: OptionButton
 var _view: OptionButton
 var _sample_timer := 0.0
 var _map_menu: CenterContainer
+var _events: Control
+var _race: Node3D
+var _race_pause: Button
 var _notice: Label
 var _notice_panel: PanelContainer
 var _notice_time := 0.0
@@ -45,6 +49,10 @@ func _ready() -> void:
 
 
 func setup_region(session: Node3D) -> void:
+	_race = session.events
+	_events = EVENT_PANEL.new()
+	_root.add_child(_events)
+	_events.configure(_race)
 	_map_menu = MAP_MENU.new()
 	_root.add_child(_map_menu)
 	_map_menu.setup(session)
@@ -58,7 +66,11 @@ func notify_discovery(message: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if region and event.is_action_pressed("world_map") and not _pause.visible:
+	if region and _handle_event_menu(event):
+		get_viewport().set_input_as_handled()
+		return
+	if region and not _race.active() and not _pause.visible \
+			and event.is_action_pressed("world_map"):
 		_set_map.call_deferred(not _map_menu.visible)
 		get_viewport().set_input_as_handled()
 		return
@@ -72,6 +84,23 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("telemetry") and not get_tree().paused:
 		_debug.visible = not _debug.visible
 		get_viewport().set_input_as_handled()
+
+
+func _handle_event_menu(event: InputEvent) -> bool:
+	if _events == null:
+		return false
+	var escape := event.is_action_pressed("pause")
+	var open_request := event.is_action_pressed("event_menu")
+	if _events.menu_open and (escape or open_request):
+		_events.close_events.call_deferred()
+		return true
+	if escape and _race.stage == _race.Stage.RESULT:
+		_events.dismiss_result.call_deferred()
+		return true
+	if open_request and not get_tree().paused and not _race.active():
+		_events.show_events.call_deferred()
+		return true
+	return false
 
 
 func _process(delta: float) -> void:
@@ -121,6 +150,7 @@ func _build_header() -> void:
 	_brake_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_brake_hint.position += Vector2(-155, 24)
 	_root.add_child(_brake_hint)
+	_brake_hint.hide()
 
 
 func update_car_name(name: String) -> void:
@@ -154,7 +184,7 @@ func _build_gauges() -> void:
 	hints.add_child(_label("WASD DRIVE   R REVERSE   V THIRD PERSON   C VIEW   T RESET", 15, CREAM))
 	var secondary := "F2 TELEMETRY   ESC STATIONS & OPTIONS"
 	if region:
-		secondary = "M MAP   F2 TELEMETRY   ESC OPTIONS"
+		secondary = "J EVENTS   M MAP   F2 TELEMETRY   ESC OPTIONS"
 	hints.add_child(_label(secondary, 14, MUTED))
 
 
@@ -205,7 +235,7 @@ func _build_pause() -> void:
 	options.add_child(_label("CINDER COAST OPTIONS" if region else "TEST TRACK OPTIONS", 26, CREAM))
 	_resume = _button(options, "Resume", func() -> void: _set_paused.call_deferred(false))
 	if region:
-		_button(options, "Map and fast travel", _open_map)
+		_race_pause = _button(options, "Map and fast travel", _map_or_leave_event)
 	else:
 		_add_stations(options)
 	_view = OptionButton.new()
@@ -251,9 +281,13 @@ func _add_stations(options: VBoxContainer) -> void:
 	station_button.name = "StartStation"
 
 
-func _open_map() -> void:
+func _map_or_leave_event() -> void:
 	_pause.hide()
-	_set_map(true)
+	if _race.active():
+		_race.leave()
+		get_tree().set_deferred("paused", false)
+	else:
+		_set_map(true)
 
 
 func _set_map(open: bool) -> void:
@@ -290,6 +324,8 @@ func _set_paused(paused: bool) -> void:
 	get_tree().paused = paused
 	_pause.visible = paused
 	if paused:
+		if region:
+			_race_pause.text = "Leave event" if _race.active() else "Map and fast travel"
 		get_parent().stop_feedback()
 		if _station != null:
 			_station.select(get_parent().station)

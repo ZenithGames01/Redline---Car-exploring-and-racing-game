@@ -44,7 +44,7 @@ func _init() -> void:
 	for index in range(1, points.size()):
 		distances[index] = distances[index - 1] + points[index - 1].distance_to(points[index])
 	for entry: Dictionary in SITES:
-		var index := _index_at_z(entry["z"])
+		var index := index_at_z(entry["z"])
 		var site := entry.duplicate()
 		site["index"] = index
 		site["position"] = points[index] + right_at(index) * ROAD_HALF * float(entry["side"])
@@ -54,7 +54,7 @@ func _init() -> void:
 		sites.append(site)
 
 
-func _index_at_z(z: float) -> int:
+func index_at_z(z: float) -> int:
 	for index in range(1, points.size()):
 		if points[index].z <= z:
 			return index

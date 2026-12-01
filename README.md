@@ -22,6 +22,14 @@ Choose **Explore Cinder Coast** on the title screen or in **Garage / Part Lab** 
 
 Press **M** or **Back / View** for the map. Roads appear as you explore. Select a discovered garage to fast travel, or press **T** to reset at your last garage. Discovery and explored map cells save separately from your car build. From the command line, use `-- --cinder-coast` to launch free roam.
 
+## Race in Cinder Coast
+
+In free roam, press **J** or **D-pad Up** and pick an event. **Harbor Sprint** runs down a closed harbor straight alongside the Quay Runner pace rival. **Switchback Hill Climb** is a solo time attack with your personal-best ghost on later runs.
+
+Wait for **GO**, then cross the highlighted checkpoints in order. Results show your time, medal and personal best for the current car. Press **T** or click the **left stick** during a run to restart. The pause menu also lets you leave an event and reopen the roads to traffic.
+
+Use `-- --coast-events` to open the event menu directly.
+
 ## Drive the Test Track
 
 Select **Drive the Test Track** to start in Third Person behind the car. The acceleration lane, skidpad and slalom, banked turn, jump, and surface road are marked with trackside signs.

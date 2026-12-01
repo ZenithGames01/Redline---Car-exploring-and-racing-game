@@ -8,7 +8,7 @@ func _ready() -> void:
 		return
 	window.set_meta(&"redline_cli_route_consumed", true)
 	var arguments := OS.get_cmdline_user_args()
-	if "--cinder-coast" in arguments:
+	if "--cinder-coast" in arguments or "--coast-events" in arguments:
 		_on_explore_pressed.call_deferred()
 	elif "--garage" in arguments:
 		_on_garage_pressed.call_deferred()

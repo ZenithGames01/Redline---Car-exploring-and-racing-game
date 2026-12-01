@@ -1,11 +1,14 @@
 extends DrivingSession
 
+const EVENTS := preload("res://world/events/event_session.gd")
 const ATMOSPHERE := preload("res://world/coast/coast_daylight.gd")
 
 var route := CoastRoute.new()
 var progress := CoastProgress.new()
 var district := "Harbor City"
 var clock_hour := 17.1
+var events: Node3D
+var _traffic: Array[CoastTraffic] = []
 
 var _last_garage := 0
 var _visit_tick := 0.0
@@ -28,6 +31,7 @@ func _ready() -> void:
 		var tint: Color = [Color("#b26d41"), Color("#6b8d9b"), Color("#877798"), Color("#d0c5a6")][index]
 		driver.configure(land.kit, tint, 55.0 + index * 173.0, 7.2 + float(index) * 0.95)
 		add_child(driver)
+		_traffic.append(driver)
 	_daylight = ATMOSPHERE.new()
 	_sun = $CoastSun
 	_headlights = SpotLight3D.new()
@@ -40,12 +44,20 @@ func _ready() -> void:
 	car.add_child(_headlights)
 	_set_clock()
 	_update_progress()
+	events = EVENTS.new()
+	add_child(events)
+	events.configure(self, route)
 	$Hud.setup_region(self)
 	print_verbose("REDLINE Cinder Coast ready")
+	var window := get_tree().root
+	if "--coast-events" in OS.get_cmdline_user_args() and not window.has_meta(&"opened_events"):
+		window.set_meta(&"opened_events", true)
+		$Hud._events.show_events.call_deferred()
 
 
 func _physics_process(delta: float) -> void:
 	super(delta)
+	events.tick(delta)
 	land.stream_at(car.position)
 	clock_hour = fposmod(clock_hour + delta * 24.0 / 720.0, 24.0)
 	_visit_tick += delta
@@ -62,8 +74,22 @@ func spawn_pose() -> Transform3D:
 	return spawn
 
 
+func set_event_traffic(enabled: bool) -> void:
+	for driver in _traffic:
+		driver.visible = enabled
+		driver.set_physics_process(enabled)
+		driver.collision_layer = 4 if enabled else 0
+
+
+func _reset_car() -> void:
+	if events != null and events.active():
+		events.retry()
+	else:
+		super()
+
+
 func travel_to(index: int) -> bool:
-	if index < 0 or index >= route.sites.size():
+	if events.active() or index < 0 or index >= route.sites.size():
 		return false
 	var site := route.sites[index]
 	if not site["garage"] or not progress.discovered.has(site["id"]):
