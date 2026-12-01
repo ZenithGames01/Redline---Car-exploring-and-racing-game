@@ -1,19 +1,21 @@
 extends Camera3D
 
+const THIRD_PERSON := 0
 const COCKPIT_VIEW := 4
 const EXTERIOR_LAYER := 20
 const INTERIOR_LAYER := 19
 
-const CAMERA_NAMES := ["Chase", "Close chase", "Hood", "Bumper", "Cockpit"]
+const CAMERA_NAMES := ["Third Person", "Third Person Close", "Hood", "Bumper", "Cockpit"]
 
 @export var car: RedlineCar
 
 var mode := 0
 var _snapped := false
+var _road_heading := Vector3.FORWARD
 
 
 func _ready() -> void:
-	set_mode(0)
+	set_mode(THIRD_PERSON)
 
 
 func set_mode(index: int) -> void:
@@ -33,25 +35,40 @@ func snap() -> void:
 
 func _process(delta: float) -> void:
 	var pose := car.get_global_transform_interpolated()
-	var target := pose.origin
-	var forward := -pose.basis.z
-	var camera_position: Vector3
-	if mode < 2:
-		var distance := 6.4 if mode == 0 else 4.4
-		var height := 2.3 if mode == 0 else 1.7
-		camera_position = target - forward * distance + Vector3.UP * height
-		var cast := PhysicsRayQueryParameters3D.create(target + Vector3.UP, camera_position, 1)
-		var hit := get_world_3d().direct_space_state.intersect_ray(cast)
-		if not hit.is_empty():
-			camera_position = hit.position + hit.normal * 0.45
-		target += forward * 3.8 + Vector3.UP * 0.28
+	if mode <= 1:
+		_follow_exterior(pose, delta)
 	else:
-		var offsets := [Vector3(0, 0.43, -0.96), Vector3(0, -0.11, -2.22), Vector3(-0.30, 0.48, 0.08)]
-		camera_position = pose * offsets[mode - 2]
-		target = camera_position + forward * 18.0 + pose.basis.y * 0.12
-
-	var blend := 1.0 - exp(-9.0 * delta) if _snapped and mode < 2 else 1.0
-	global_position = global_position.lerp(camera_position, blend)
-	look_at(target, Vector3.UP if mode < 2 else pose.basis.y)
-	fov = lerpf(fov, 68.0 + clampf(absf(car.speed) / 4.2, 0.0, 13.0), blend)
+		_follow_mounted(pose)
 	_snapped = true
+
+
+func _follow_exterior(pose: Transform3D, delta: float) -> void:
+	var flat_forward := (-pose.basis.z).slide(Vector3.UP)
+	var blend := 1.0 - exp(-10.0 * delta) if _snapped else 1.0
+	if flat_forward.length_squared() > 0.08:
+		var turn := _road_heading.signed_angle_to(flat_forward.normalized(), Vector3.UP)
+		_road_heading = _road_heading.rotated(Vector3.UP, turn * blend)
+
+	var close := mode == 1
+	var distance := 3.95 if close else 5.3
+	var height := 1.65 if close else 2.48
+	var desired := pose.origin - _road_heading * distance + Vector3.UP * height
+	var position_before_collision := global_position.lerp(desired, blend)
+	var pivot := pose.origin + Vector3.UP * 0.75
+	var cast := PhysicsRayQueryParameters3D.create(pivot, position_before_collision, 1)
+	var hit := get_world_3d().direct_space_state.intersect_ray(cast)
+	if not hit.is_empty():
+		position_before_collision = hit.position + hit.normal * 0.30
+	global_position = position_before_collision
+
+	var look_ahead := lerpf(2.1, 3.1, smoothstep(0.0, 40.0, absf(car.speed)))
+	look_at(pose.origin + _road_heading * look_ahead + Vector3.UP * 0.16)
+	fov = lerpf(fov, 65.0 + clampf(absf(car.speed) / 6.3, 0.0, 10.0), blend)
+
+
+func _follow_mounted(pose: Transform3D) -> void:
+	var offsets := [Vector3(0, 0.43, -0.96), Vector3(0, -0.11, -2.22), Vector3(-0.30, 0.48, 0.08)]
+	global_position = pose * offsets[mode - 2]
+	var target := global_position - pose.basis.z * 18.0 + pose.basis.y * 0.12
+	look_at(target, pose.basis.y)
+	fov = 68.0

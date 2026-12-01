@@ -18,7 +18,7 @@ Press **F6** to run the open scene or **F5** to run the project. You can also ru
 
 ## Drive the Test Track
 
-Select **Drive the Test Track** on the title screen. The acceleration lane, skidpad and slalom, banked turn, jump, and surface road are marked with trackside signs.
+Select **Drive the Test Track** to start in Third Person behind the car. The acceleration lane, skidpad and slalom, banked turn, jump, and surface road are marked with trackside signs.
 
 | Action | Keyboard | Gamepad |
 | --- | --- | --- |
@@ -27,7 +27,8 @@ Select **Drive the Test Track** on the title screen. The acceleration lane, skid
 | Reverse | R | B / Circle |
 | Shift down, up | Q / E | Left / right shoulder |
 | Clutch in manual | X | X / Square |
-| Change camera | C | Y / Triangle |
+| Cycle camera views | C | Y / Triangle |
+| Return to Third Person | V | Right stick click |
 | Reset on grid | T | Left stick click |
 | Tire telemetry | F2 | Back / View |
 | Pause and driving assists | Esc | Start / Menu |

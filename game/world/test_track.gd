@@ -23,7 +23,9 @@ func select_station(index: int) -> void:
 func _physics_process(delta: float) -> void:
 	car.controls.read_controls()
 	_braking_line.visible = car.braking_line_enabled
-	if Input.is_action_just_pressed("camera"):
+	if Input.is_action_just_pressed("third_person"):
+		camera.set_mode(camera.THIRD_PERSON)
+	elif Input.is_action_just_pressed("camera"):
 		camera.next_camera()
 	if Input.is_action_just_pressed("reset_car") or car.position.y < -8.0:
 		_reset_car()

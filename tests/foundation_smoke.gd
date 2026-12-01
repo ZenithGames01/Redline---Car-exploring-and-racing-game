@@ -44,10 +44,20 @@ func _verify() -> void:
 
 func _check_camera_and_reset(track: Node, car: RedlineCar) -> void:
 	var drive_camera: Camera3D = track.get_node("DriveCamera")
+	var relative := car.to_local(drive_camera.global_position)
+	_check(
+		"drive starts with the Third Person camera above and behind",
+		drive_camera.mode == 0 and relative.z > 4.0 and relative.y > 1.5
+	)
 	_send_key(KEY_C, true)
 	await _ticks(2)
 	_send_key(KEY_C, false)
 	_check("physical C cycles the camera", drive_camera.mode == 1)
+	drive_camera.set_mode(4)
+	_send_key(KEY_V, true)
+	await _ticks(3)
+	_send_key(KEY_V, false)
+	_check("physical V restores Third Person from the cockpit", drive_camera.mode == 0)
 	_send_key(KEY_F2, true)
 	await _ticks(4)
 	_send_key(KEY_F2, false)

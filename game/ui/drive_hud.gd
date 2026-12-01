@@ -21,6 +21,7 @@ var _rpm: ProgressBar
 var _pause: CenterContainer
 var _resume: Button
 var _station: OptionButton
+var _view: OptionButton
 var _sample_timer := 0.0
 
 
@@ -102,8 +103,8 @@ func _build_gauges() -> void:
 	_info = _label("", 14, MUTED)
 	content.add_child(_info)
 
-	var hints := _box_at(Control.PRESET_BOTTOM_LEFT, Vector2(22, -98), Vector2(508, 76))
-	hints.add_child(_label("WASD DRIVE   R REVERSE   C CAMERA   T RESET", 15, CREAM))
+	var hints := _box_at(Control.PRESET_BOTTOM_LEFT, Vector2(22, -98), Vector2(570, 76))
+	hints.add_child(_label("WASD DRIVE   R REVERSE   V THIRD PERSON   C VIEW   T RESET", 15, CREAM))
 	hints.add_child(_label("F2 TELEMETRY   ESC STATIONS & OPTIONS", 14, MUTED))
 
 
@@ -149,7 +150,7 @@ func _build_pause() -> void:
 	panel.add_theme_stylebox_override("panel", _panel(Color("#151c27fa"), 12, 22))
 	_pause.add_child(panel)
 	var options := VBoxContainer.new()
-	options.add_theme_constant_override("separation", 10)
+	options.add_theme_constant_override("separation", 7)
 	panel.add_child(options)
 	options.add_child(_label("TEST TRACK OPTIONS", 26, CREAM))
 	_resume = _button(options, "Resume", func() -> void: _set_paused.call_deferred(false))
@@ -157,6 +158,11 @@ func _build_pause() -> void:
 	for station_name in TrackStations.NAMES:
 		_station.add_item(station_name)
 	options.add_child(_station)
+	_view = OptionButton.new()
+	for camera_name in camera.CAMERA_NAMES:
+		_view.add_item(camera_name)
+	_view.item_selected.connect(camera.set_mode)
+	options.add_child(_view)
 	var station_button := _button(options, "Start at selected station", _start_station)
 	station_button.name = "StartStation"
 	var gear_mode := OptionButton.new()
@@ -208,6 +214,7 @@ func _set_paused(paused: bool) -> void:
 	if paused:
 		get_parent().stop_feedback()
 		_station.select(get_parent().station)
+		_view.select(camera.mode)
 		_resume.grab_focus()
 
 
