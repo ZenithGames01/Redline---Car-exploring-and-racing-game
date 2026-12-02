@@ -24,13 +24,13 @@ Press **M** or **Back / View** for the map. Roads appear as you explore. Select 
 
 ## Play the story
 
-Choose **Start Story** on the title screen. Fit the starter pads with Dex, race for the garage permit in **Ignition**, then head to the pass in **Switchbacks**. During the campaign, press **K** or **D-pad Right** to open your briefing, read collected lap notes, or buy optional race preparation. Finishing missions and improving event medals earns credits and reputation. Your next mission, notes, and upgrades save automatically.
+Choose **Start Story** on the title screen. Fit the starter pads with Dex, race for the garage permit in **Ignition**, then head to the pass in **Switchbacks**. Once Kenji hands over Ada’s schedule, the story continues into the Salt Flats workshop, Pine Valley, and the Old Highway finale. During the campaign, press **K** or **D-pad Right** to open your briefing, read collected lap notes, or buy optional race preparation. Finishing missions and improving event medals earns credits and reputation. Your next mission, notes, and upgrades save automatically.
 
 Use **Continue Story** on the title screen to pick up where you left off, or use `-- --story` to open it directly.
 
 ## Race in Cinder Coast
 
-In free roam, press **J** or **D-pad Up** to choose from ten closed-course events. Sprints and two-lap circuits have a rival with four pace settings. Switchback Hill Climb and Switchback Descent can replay your own fastest run as a ghost. Drift routes score speed and angle while the car slides forward along the marked road.
+In free roam, press **J** or **D-pad Up** to choose from fifteen closed-course events. Sprints and two-lap circuits have a rival with four pace settings. Switchback Hill Climb and Switchback Descent can replay your own fastest run as a ghost. Drift routes score speed and angle while the car slides forward along the marked road. The inland expansion adds a speed trap, a drag strip, a muddy rally, a recorder delivery, and a three-lap endurance race.
 
 Wait for **GO**, then cross the highlighted checkpoints in order. Tap **Space** or **A / Cross** to apply the rear handbrake. Results track time or drift points, medals, and personal bests for the current car. Press **T** or click the **left stick** during a run to restart. The pause menu also lets you leave an event and reopen the roads to traffic.
 
@@ -66,9 +66,9 @@ Open **Settings** from the title or pause menu for five mixer channels, graphics
 
 ## Build a car
 
-Open **Garage / Part Lab** from the title or pause menu. Choose Ignition, Morrow Finch, or Vela Rook, pick a part slot, and select an upgrade. Press **Apply selected part** to fit it. The garage lists any required parts. Installs are free in Part Lab.
+Open **Garage / Part Lab** from the title or pause menu. Choose Ignition, Morrow Finch, Vela Rook, or Aster Vesper, pick a part slot, and select an upgrade. Press **Apply selected part** to fit it. The garage lists any required parts. Installs are free in Part Lab.
 
-The three cars have distinct Blender bodies, wheels, and chassis hulls. Selecting an aero slot turns the car on the stand, and the wing or splitter animates into place when fitted. Compare the dyno curves and performance index with the factory values as you adjust tuning. **Drive this build** sends the selected setup to the Test Track in Third Person. Each car's setup is stored in `user://garage.json`. Use `-- --garage` to open the garage directly.
+The four cars have distinct Blender bodies, wheels, and chassis hulls. Selecting an aero slot turns the car on the stand, and the wing or splitter animates into place when fitted. Compare the dyno curves and performance index with the factory values as you adjust tuning. **Drive this build** sends the selected setup to the Test Track in Third Person. Each car's setup is stored in `user://garage.json`. Use `-- --garage` to open the garage directly.
 
 ## Verify a change
 

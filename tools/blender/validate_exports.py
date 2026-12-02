@@ -8,7 +8,7 @@ import struct
 
 
 ROOT = Path(__file__).resolve().parents[2] / "game/assets"
-CARS = ("ignition", "finch", "rook")
+CARS = ("ignition", "finch", "rook", "vesper")
 PARTS = ("wing_club", "wing_race", "splitter_road", "splitter_race")
 
 

@@ -9,7 +9,7 @@ const WEATHER_SECONDS := 180.0
 var coast: Node3D
 var mode := Weather.CLEAR
 var age := 0.0
-var _story_fog := false
+var _event_weather := Weather.CLEAR
 var _closed := false
 var _photo := Weather.DYNAMIC
 var _flakes: ColorRect
@@ -38,9 +38,9 @@ func tick(delta: float) -> void:
 	refresh()
 
 
-func set_event(weather_locked: bool, fog: bool) -> void:
+func set_event(weather_locked: bool, conditions: int) -> void:
 	_closed = weather_locked
-	_story_fog = fog
+	_event_weather = conditions as Weather
 	refresh()
 
 
@@ -76,10 +76,8 @@ func refresh() -> void:
 func _resolved() -> Weather:
 	if _photo != Weather.DYNAMIC:
 		return _photo as Weather
-	if _story_fog:
-		return Weather.FOG
 	if _closed:
-		return Weather.CLEAR
+		return _event_weather
 	var selected: int = Preferences.values.weather
 	if selected != Weather.DYNAMIC:
 		return selected as Weather

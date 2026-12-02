@@ -99,5 +99,161 @@
       {"speaker":"Kenji","emotion":"earnest","trigger":"briefing","line":"Here’s the schedule. Ada booked a second lane out on the Flats under Mara’s name. If she wanted a number she could trust, that’s where I’d look."},
       {"speaker":"Dex","emotion":"hopeful","trigger":"briefing","line":"I’ll keep the bay open. Bring the schedule back when you’re ready."}
     ]
+  },
+  {
+    "chapter": "ACT 3 · THE FLATS",
+    "title": "Numbers on Paper",
+    "kind": "choice",
+    "credits": 230,
+    "dialogue": [
+      {"speaker":"Mara","emotion":"focused","trigger":"briefing","line":"Ada booked two dyno channels under my name. Same signal in, different number out. Meet me in the workshop and choose a baseline for the salt straight."},
+      {"speaker":"Mara","emotion":"focused","trigger":"briefing","line":"We can run longer gearing for top speed or use the low-drag setup to compare against Ada’s second sheet."}
+    ],
+    "choice": "flats_setup",
+    "options": [{"id":"long_gears","label":"Borrow the long gearing setup"},{"id":"low_drag","label":"Borrow the low-drag setup"}]
+  },
+  {
+    "chapter": "ACT 3 · THE FLATS",
+    "title": "A Mile of Air",
+    "kind": "race",
+    "credits": 300,
+    "dialogue": [
+      {"speaker":"Mara","emotion":"focused","trigger":"briefing","line":"Take the car to the survey gate. The second gate reads your speed. Keep your foot in it through the beam."}
+    ],
+    "heat": {"course":"salt_speed","target":115}
+  },
+  {
+    "chapter": "ACT 3 · THE FLATS",
+    "title": "Two Clean Runs · Preparation",
+    "kind": "choice",
+    "credits": 100,
+    "dialogue": [
+      {"speaker":"Dex","emotion":"focused","trigger":"briefing","line":"We got two numbers off one pass. Let Mara explain the channels, or let me check the pads before the repeat."}
+    ],
+    "choice": "flats_ally",
+    "options": [{"id":"mara","label":"Ask Mara to mark the independent channel"},{"id":"dex","label":"Ask Dex to prep the brakes"}]
+  },
+  {
+    "chapter": "ACT 3 · THE FLATS",
+    "title": "Two Clean Runs",
+    "kind": "race",
+    "credits": 400,
+    "dialogue": [
+      {"speaker":"Rina","emotion":"focused","trigger":"briefing","line":"Repeat the trap with a build at PI 700 or lower. We can loan you the stock setup if needed. Keep the brakes cool so both recordings have the same start conditions."},
+      {"speaker":"Mara","emotion":"focused","trigger":"mara","line":"Look for the survey windsock beyond the second gate. That’s where I can compare the files."},
+      {"speaker":"Dex","emotion":"focused","trigger":"dex","line":"The pads are bedded. Let the car coast until after the beam, then leave room to slow down."}
+    ],
+    "heat": {"course":"salt_speed","target":120,"brake_cap":115,"pi_cap":700}
+  },
+  {
+    "chapter": "ACT 3 · THE FLATS",
+    "title": "Salt Line",
+    "kind": "race",
+    "credits": 480,
+    "dialogue": [
+      {"speaker":"Sev","emotion":"focused","trigger":"briefing","line":"The timing crew gave me the raw file and told me to throw it out. Race me to the end of the quarter-mile straight and it’s yours."}
+    ],
+    "heat": {"course":"salt_drag","rival":"Sev","rival_car":"finch","rival_seconds":15.2,"target":25,"rival_margin":4}
+  },
+  {
+    "chapter": "ACT 4 · PINE VALLEY",
+    "title": "Forged Address",
+    "kind": "note",
+    "credits": 240,
+    "dialogue": [
+      {"speaker":"Rina","emotion":"focused","trigger":"briefing","line":"Sev’s logs point to a recorder at Pine Valley Shelter. Follow the gravel road into the valley and look for the signal by the shelter."},
+      {"speaker":"Dex","emotion":"focused","trigger":"note_collected","line":"The lease agent asked where we’d be. I thought if I answered, he’d give us another month. The address on the work order isn’t Ada’s."}
+    ],
+    "note": {"id":"forged_address","title":"The empty shelter","z":-2750,"hint":"Follow the road north into Pine Valley. Stop at the beacon on the road by the shelter.","arrival":"flats"}
+  },
+  {
+    "chapter": "ACT 4 · PINE VALLEY",
+    "title": "Somebody on the Radio",
+    "kind": "choice",
+    "credits": 110,
+    "dialogue": [
+      {"speaker":"Dex","emotion":"focused","trigger":"briefing","line":"I can stay in your ear and call the slippery sections, or I can go ahead and check the relay housing. Your call."}
+    ],
+    "choice": "dex_role",
+    "options": [{"id":"radio","label":"Keep Dex on the radio"},{"id":"relay","label":"Send Dex ahead to the relay"}]
+  },
+  {
+    "chapter": "ACT 4 · PINE VALLEY",
+    "title": "Keep It Dry",
+    "kind": "race",
+    "credits": 315,
+    "dialogue": [
+      {"speaker":"Tobias","emotion":"focused","trigger":"briefing","line":"This recorder is Ada’s backup. Carry it through the valley to Lin. Stay below 70 km/h and ease through the bends."},
+      {"speaker":"Dex","emotion":"focused","trigger":"radio","line":"I’ll call the bends from here. Lift early on mud, even when the road looks straight."},
+      {"speaker":"Lin","emotion":"focused","trigger":"relay","line":"Dex checked the relay cover. It’ll hold. I’ll meet you at the last gate."}
+    ],
+    "heat": {"course":"pine_delivery","target":82}
+  },
+  {
+    "chapter": "ACT 4 · PINE VALLEY",
+    "title": "Leave a Gap",
+    "kind": "race",
+    "credits": 540,
+    "dialogue": [
+      {"speaker":"Lin","emotion":"focused","trigger":"briefing","line":"The backup matches the raw logs. Follow my gravel line, then we’ll send Ada a copy from the highway depot. Leave air between the car and the trees."}
+    ],
+    "heat": {"course":"pine_rally","rival":"Lin","rival_seconds":48,"rival_car":"rook","target":92}
+  },
+  {
+    "chapter": "ACT 5 · REDLINE",
+    "title": "The Call",
+    "kind": "choice",
+    "credits": 160,
+    "dialogue": [
+      {"speaker":"Ada","emotion":"focused","trigger":"briefing","line":"I got Lin’s copy. I left after the final so the crew could keep working. Put the two traces side by side on air. I’ll back you when Marcus calls."},
+      {"speaker":"Rina","emotion":"focused","trigger":"briefing","line":"For your practice run, we can check the downhill braking points or learn the highway. Both get you a grid spot."}
+    ],
+    "choice": "final_practice",
+    "options": [{"id":"descent","label":"Practice the Switchback descent"},{"id":"highway","label":"Practice Old Highway Loop"}]
+  },
+  {
+    "chapter": "ACT 5 · REDLINE",
+    "title": "No Private Grid",
+    "kind": "race",
+    "credits": 440,
+    "dialogue": [
+      {"speaker":"Rina","emotion":"focused","trigger":"briefing","line":"Finish your practice and I can put you on the public grid. Keep the pace steady and use the course markers."}
+    ],
+    "heat": {"course":"highway_loop","rival_seconds":0,"target":305},
+    "variants": {"descent":{"course":"switchback_descent","target":125}},
+    "variant_choice": "final_practice"
+  },
+  {
+    "chapter": "ACT 5 · REDLINE",
+    "title": "One Lap in the Open",
+    "kind": "race",
+    "credits": 790,
+    "dialogue": [
+      {"speaker":"Marcus","emotion":"focused","trigger":"briefing","line":"I booked the final so you’d have to earn your time in public. That works both ways, I suppose."},
+      {"speaker":"Rina","emotion":"focused","trigger":"briefing","line":"Three laps. Finish within the qualifying gap. I’ve got our own recorder, and when you come in I’ll play the original on air."}
+    ],
+    "heat": {"course":"highway_loop","rival":"Marcus Hale","rival_car":"ignition","rival_seconds":190,"rival_margin":35,"target":245}
+  },
+  {
+    "chapter": "ACT 5 · REDLINE",
+    "title": "Keys on the Bench",
+    "kind": "choice",
+    "credits": 0,
+    "dialogue": [
+      {"speaker":"Ada","emotion":"focused","trigger":"briefing","line":"Rina has the unedited run. The crews can put their names back on their own entries. The keys are on the bench. What do you want the bay to be?"}
+    ],
+    "choice": "ending",
+    "options": [{"id":"cooperative","label":"Open the workshop to the crews"},{"id":"restoration","label":"Take on the Prototype restoration"}]
+  },
+  {
+    "chapter": "ACT 5 · REDLINE",
+    "title": "The Closing Drive",
+    "kind": "race",
+    "credits": 0,
+    "dialogue": [
+      {"speaker":"Rina","emotion":"focused","trigger":"cooperative","line":"I’ve got six sets of headlights in the mirror. Leave the bay door up."},
+      {"speaker":"Ada","emotion":"focused","trigger":"restoration","line":"I’ll hold the map. Pick a road you haven’t driven. I remember when you used to pick them by how far you could hear the sea."}
+    ],
+    "heat": {"course":"salt_speed","target":0,"rival_seconds":0}
   }
 ]

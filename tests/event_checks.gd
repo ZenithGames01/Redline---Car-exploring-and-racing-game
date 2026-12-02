@@ -42,8 +42,8 @@ func _check_countdown() -> void:
 	_key(KEY_J, true)
 	await _wait_frames(8)
 	_key(KEY_J, false)
-	_check("J opens the ten-event menu",
-		paused and _panel.menu_open and _panel._launch_buttons.size() == 10)
+	_check("J opens the fifteen-event menu",
+		paused and _panel.menu_open and _panel._launch_buttons.size() == 15)
 	_panel._launch_buttons[0].pressed.emit()
 	await _wait_frames(8)
 	_check("Event starts the countdown and closes traffic", not paused and _traffic_enabled(false))
@@ -109,7 +109,7 @@ func _drive_event(index: int, pace: float) -> void:
 	var drift_run: bool = course.is_drift and _race.story_heat.is_empty()
 	var handbrake_steps := 0
 	var drift_ticks := 0
-	for step in range(120 * 180):
+	for step in range(120 * (305 if course.laps == 3 else 180)):
 		if _race.lap > seen_lap:
 			seen_lap = _race.lap
 			point = course.start
@@ -121,6 +121,12 @@ func _drive_event(index: int, pace: float) -> void:
 			var stopping := _ahead(course, point, 17.0)
 			if course.forward_at(point).dot(course.forward_at(stopping)) < 0.992:
 				target_speed = 7.8
+			if course.laps == 3:
+				for corner in course.turns:
+					var distance := course.distances[corner] - course.distances[point]
+					if distance >= -10.0 and distance < 55.0:
+						var approach := sqrt(7.8 ** 2 + maxf(0.0, distance - 7.0) * 7.0)
+						target_speed = minf(target_speed, approach)
 		var goal := course.points[look]
 		if look >= course.gates[-1]:
 			goal += course.forward_at(look) * 5.0

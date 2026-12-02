@@ -45,6 +45,16 @@ DESIGNS = {
                  (.64, .65, 1.38, 1.43, 1.46), (.98, .59, 1.29, 1.35, 1.40)],
         "paint": (.052, .22, .58), "wing": (0, 1.90, .94), "seams": (-.46, .36, .99),
     },
+    "vesper": {
+        "shell": [(-1.99, .75, .48, .57), (-1.72, .88, .56, .64), (-1.25, .97, .65, .73),
+                  (-.68, .89, .63, .72), (.20, .85, .65, .73), (1.20, .97, .73, .82),
+                  (1.70, .96, .69, .75), (1.99, .85, .61, .66)],
+        "glass": [(-.65, .66, .69, .75, .80), (-.26, .59, .70, 1.02, 1.10),
+                  (.32, .58, .72, 1.04, 1.12), (.83, .64, .76, .81, .91)],
+        "roof": [(-.30, .51, 1.05, 1.11, 1.15), (.02, .57, 1.10, 1.16, 1.20),
+                 (.43, .55, 1.08, 1.13, 1.18), (.67, .49, .98, 1.04, 1.11)],
+        "paint": (.12, .56, .42), "wing": (0, 1.73, .72), "seams": (-.48, .59),
+    },
 }
 
 AXLES = {"FL": (.82, -1.25), "FR": (-.82, -1.25), "RL": (.82, 1.23), "RR": (-.82, 1.23)}
@@ -178,7 +188,7 @@ def hood_and_hatch(prefix, design, paint, detail):
 
 def details(prefix, design, m, lod):
     front, rear = design["shell"][0][0], design["shell"][-1][0]
-    level = {"car_ignition": .64, "car_finch": .73, "car_rook": .70}[prefix]
+    level = {"car_ignition": .64, "car_finch": .73, "car_rook": .70, "car_vesper": .56}[prefix]
     bevel = .025 if lod == 0 else .0
     face_bevel = .017 if lod == 1 else bevel
     box(prefix + "_grille", (0, front - .011, level - .095), (1.04, .065, .136), m["trim"], face_bevel)
@@ -189,7 +199,7 @@ def details(prefix, design, m, lod):
         box(prefix + f"_headlight_{side}", (side * .57, front - .025, level),
             (light, .048, height), m["white"], face_bevel)
         rear_size = (.12, .055, .22) if prefix == "car_finch" else (.38, .055, .077)
-        tail_height = {"car_ignition": .615, "car_finch": .77, "car_rook": .74}[prefix]
+        tail_height = {"car_ignition": .615, "car_finch": .77, "car_rook": .74, "car_vesper": .60}[prefix]
         box(prefix + f"_taillight_{side}", (side * .585, rear + .012, tail_height),
             rear_size, m["red"], bevel)
         if lod == 2:
@@ -252,7 +262,7 @@ def parent_at_world(component, pivot):
 
 def wheels(car_id, m):
     prefix = f"car_{car_id}"
-    spokes, width = {"ignition": (5, .266), "finch": (4, .225), "rook": (7, .252)}[car_id]
+    spokes, width = {"ignition": (5, .266), "finch": (4, .225), "rook": (7, .252), "vesper": (6, .235)}[car_id]
     for name, (x, y) in AXLES.items():
         outward = math.copysign(1, x)
         pivot = spacer(f"{prefix}_wheel_{name}", (x, y, .33))
@@ -381,7 +391,7 @@ def build_car(car_id, preview_dir):
         pivot = bpy.data.objects[f"car_{car_id}_wheel_{suffix}"].matrix_world.translation
         if (pivot - Vector((x, y, .33))).length > .001:
             raise RuntimeError(f"Incorrect {suffix} wheel pivot on {car_id}")
-    hull_size = {"ignition": (1.83, 4.18), "finch": (1.76, 3.69), "rook": (1.87, 4.36)}[car_id]
+    hull_size = {"ignition": (1.83, 4.18), "finch": (1.76, 3.69), "rook": (1.87, 4.36), "vesper": (1.79, 3.87)}[car_id]
     collision = box(f"car_{car_id}_collision", (0, 0, .78),
                     (hull_size[0], hull_size[1], .62), m["trim"], .0)
     export([*wheel_objects, collision], EXPORTS / f"vehicles/{car_id}_hardware.glb")
@@ -436,15 +446,17 @@ def build_kit(preview_dir):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--preview-dir", type=Path)
+    parser.add_argument("--car", choices=DESIGNS)
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
     if args.preview_dir:
         args.preview_dir = args.preview_dir.resolve()
         args.preview_dir.mkdir(parents=True, exist_ok=True)
     for folder in (EXPORTS / "vehicles", EXPORTS / "parts", SOURCES):
         folder.mkdir(parents=True, exist_ok=True)
-    for car_id in DESIGNS:
+    for car_id in [args.car] if args.car else DESIGNS:
         build_car(car_id, args.preview_dir)
-    build_kit(args.preview_dir)
+    if not args.car:
+        build_kit(args.preview_dir)
 
 
 if __name__ == "__main__":

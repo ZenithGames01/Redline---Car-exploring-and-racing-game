@@ -1,7 +1,7 @@
 extends Control
 
-const MAP_X := Vector2(-165.0, 615.0)
-const MAP_Z := Vector2(-1500.0, 100.0)
+const MAP_X := Vector2(-165.0, 950.0)
+const MAP_Z := Vector2(-3745.0, 100.0)
 const ROAD := Color("#d5b58a")
 const CITY := Color("#8b9ba4")
 const ACCENT := Color("#ff8968")
@@ -21,6 +21,13 @@ func _draw() -> void:
 		var cell := CoastRoute.cell_id(CoastRoute.cell(points[index]))
 		if explored.has(cell):
 			draw_line(_map(points[index]), _map(points[index + 1]), ROAD, 3.0, true)
+	var low := CoastRoute.LOOP_SOUTHWEST
+	var high := CoastRoute.LOOP_NORTHEAST
+	var loop := [low, Vector2(low.x, high.y), high, Vector2(high.x, low.y), low]
+	for index in range(loop.size() - 1):
+		var a: Vector2 = loop[index]
+		var b: Vector2 = loop[index + 1]
+		_reveal_line(Vector3(a.x, 0, a.y), Vector3(b.x, 0, b.y), explored)
 	_draw_city(explored)
 	for site: Dictionary in drive.route.sites:
 		if drive.progress.discovered.has(site["id"]):
@@ -46,8 +53,8 @@ func _draw() -> void:
 
 
 func _draw_grid(explored: Dictionary) -> void:
-	for column in range(-2, 6):
-		for row in range(-12, 1):
+	for column in range(-2, 8):
+		for row in range(-30, 1):
 			var corner := Vector3(column * CoastRoute.GRID, 0, (row + 1) * CoastRoute.GRID)
 			var start := _map(corner)
 			var end := _map(corner + Vector3(CoastRoute.GRID, 0, -CoastRoute.GRID))

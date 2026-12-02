@@ -12,6 +12,7 @@ on:
       - feature/modular-car-art
       - feature/cinder-coast
       - feature/coast-events
+      - feature/vertical-slice
 
 permissions:
   contents: read

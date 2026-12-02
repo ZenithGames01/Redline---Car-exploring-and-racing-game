@@ -32,7 +32,7 @@ func _run() -> void:
 
 
 func _valid_catalog_count() -> bool:
-	return _catalog.cars.size() == 3 and _catalog.parts.size() == 40
+	return _catalog.cars.size() == CarCatalog.CAR_IDS.size() and _catalog.parts.size() == 42
 
 
 func _catalog_checks() -> void:
@@ -47,7 +47,7 @@ func _catalog_checks() -> void:
 			var pi := CarCatalog.performance_index(stats, dyno["kw"])
 			if _catalog.incompatibility(car_id, installed) == "" and pi >= 100 and pi <= 999:
 				tried += 1
-	_check("dyno and PI handle all 119 compatible part/car pairs (%d)" % tried, tried == 119)
+	_check("dyno and PI handle the expanded catalog (%d compatible pairs)" % tried, tried == 167)
 	_check(
 		"front-drive car cannot fit belt-driven supercharger", not _catalog.fits("finch", "boost_blower")
 	)
@@ -133,7 +133,7 @@ func _track_checks() -> void:
 	current_scene.get_node("Card/Garage").pressed.emit()
 	await scene_changed
 	var garage := current_scene
-	_check("title opens Garage / Part Lab", garage._cars.get_item_count() == 3)
+	_check("title opens Garage / Part Lab", garage._cars.get_item_count() == CarCatalog.CAR_IDS.size())
 	garage._drive()
 	await scene_changed
 	var track := current_scene
@@ -170,6 +170,7 @@ func _acceleration_checks() -> void:
 			"Cooling": "cooler_front"},
 		"finch": {"Intake": "intake_runner", "Exhaust": "exhaust_race"},
 		"rook": {"Internals": "internals_forged", "Cams": "cams_race"},
+		"vesper": {"Intake": "intake_runner", "Exhaust": "exhaust_race"},
 	}
 	for car_id: String in CarCatalog.CAR_IDS:
 		var build: Dictionary = configurations[car_id].duplicate()

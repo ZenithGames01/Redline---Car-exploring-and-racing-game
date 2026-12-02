@@ -194,8 +194,18 @@ func _refresh() -> void:
 	var status := "Checkpoint %d / %d" % [race.next_gate + 1, race.current.gates.size()]
 	if race.current.laps > 1:
 		status = "Lap %d / %d   ·   " % [race.lap, race.current.laps] + status
+		if race.turn_distance < 55.0:
+			status += "   /   Right turn %d m" % roundi(race.turn_distance)
 	if race.current.is_drift:
 		_clock.text = "%d pts   ×%d" % [roundi(race.drift.score), race.drift.multiplier]
+	if race.current.metric == "cargo":
+		_clock.text = "%d%% intact" % roundi(race.package_intact)
+	elif race.current.metric == "speed":
+		_clock.text = "%d km/h" % roundi(absf(race.drive.car.speed) * 3.6)
+		if is_finite(race.brake_cap):
+			status += "   /   Brakes %d°C peak" % roundi(race.peak_brake)
+	elif race.current.type == "DRAG" and race.drive.car.rpm > race.drive.car.rpm_limit - 600:
+		status += "   /   SHIFT" if race.drive.car.gearbox != RedlineCar.Gearbox.AUTOMATIC else ""
 	if race.ghost != null:
 		status += "   /   Best ghost"
 	elif race.drive.car.draft_factor > 0.08:
@@ -231,6 +241,8 @@ func _present_result() -> void:
 	if story:
 		record = "Story objective cleared" if race.story_goal_met() else "Try another run"
 	_return.text = "Continue story" if story else "Return to free roam"
+	if story and is_finite(race.brake_cap):
+		record += "\nPeak brakes %d°C   /   Limit %d°C" % [race.peak_brake, race.brake_cap]
 	if race.earned_credits > 0:
 		record += "\n+%d credits" % race.earned_credits
 	_result_details.text = award + "\n" + record

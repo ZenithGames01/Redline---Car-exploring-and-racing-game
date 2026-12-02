@@ -9,7 +9,7 @@ var beats: Array = []
 var profile: Dictionary = {
 	"step": 0, "name": "", "pronouns": "They / them", "voice": "Low",
 	"credits": 0, "reputation": 0, "notes": {}, "prep": {}, "support": "",
-	"medals": {}, "misses": 0,
+	"medals": {}, "misses": 0, "choices": {},
 }
 var saved := true
 
@@ -76,6 +76,15 @@ func miss_heat() -> void:
 func set_support(choice: String) -> void:
 	profile.support = choice
 	advance()
+
+
+func choose(slot: String, value: String) -> void:
+	profile.choices[slot] = value
+	advance()
+
+
+func chosen(value: String) -> bool:
+	return profile.support == value or value in profile.choices.values()
 
 
 func buy(id: String) -> bool:

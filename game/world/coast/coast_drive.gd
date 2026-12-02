@@ -87,7 +87,7 @@ func spawn_pose() -> Transform3D:
 
 
 func set_event_traffic(enabled: bool) -> void:
-	weather.set_event(not enabled, false)
+	weather.set_event(not enabled, 1)
 	sound.race_intensity = 0.0 if enabled else 1.0
 	for driver in _traffic:
 		driver.visible = enabled
@@ -96,7 +96,11 @@ func set_event_traffic(enabled: bool) -> void:
 
 
 func set_story_fog(enabled: bool) -> void:
-	weather.set_event(events.active(), enabled)
+	set_event_weather(3 if enabled else 1)
+
+
+func set_event_weather(conditions: int) -> void:
+	weather.set_event(events.active(), conditions)
 
 
 func preview_photo(hour: float, sky: int) -> void:
@@ -118,14 +122,28 @@ func travel_to(index: int) -> bool:
 	var site := route.sites[index]
 	if not site["garage"] or not progress.discovered.has(site["id"]):
 		return false
-	_last_garage = index
-	_reset_car()
-	$Hud.notify_discovery("Arriving at " + site["name"])
+	_arrive(index)
 	return true
 
 
+func story_arrival(garage_id: String) -> void:
+	for index in range(route.sites.size()):
+		var site := route.sites[index]
+		if site.id == garage_id and site.garage:
+			progress.discovered[garage_id] = true
+			_queue_save()
+			_arrive(index)
+			return
+
+
+func _arrive(index: int) -> void:
+	_last_garage = index
+	_reset_car()
+	$Hud.notify_discovery("Arriving at " + str(route.sites[index]["name"]))
+
+
 func _update_progress() -> void:
-	district = "Switchback Pass" if car.position.z < CoastRoute.HARBOR_LIMIT else "Harbor City"
+	district = CoastRoute.district_at(car.position.z)
 	if car.position.y < -4.0 or car.position.y > 240.0:
 		return
 	if progress.explore(car.position):

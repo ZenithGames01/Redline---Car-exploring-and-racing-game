@@ -52,8 +52,8 @@ func _run() -> void:
 	await _play_heat(9, 17.3, 13)
 	_campaign._primary.pressed.emit()
 	_campaign._primary.pressed.emit()
-	_check("Filing Ada’s schedule completes both acts", _profile.profile.step == 14
-		and _campaign._title.text == "Acts 1 and 2 complete")
+	_check("Filing Ada’s schedule opens Act 3", _profile.profile.step == 14
+		and _campaign._title.text == "Numbers on Paper")
 	await _resume_story()
 	print("Story checks finished with %d failure(s)" % _failures)
 	quit(int(_failures > 0))
@@ -136,5 +136,5 @@ func _resume_story() -> void:
 	await scene_changed
 	await _wait_frames(6)
 	var reopened: Control = current_scene.get_node("Hud")._campaign
-	_check("Continuing Story opens the completed ledger", reopened.menu_open
-		and reopened._title.text == "Acts 1 and 2 complete")
+	_check("Continuing Story opens the Act 3 briefing", reopened.menu_open
+		and reopened._title.text == "Numbers on Paper")
