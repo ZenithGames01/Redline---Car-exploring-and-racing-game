@@ -15,6 +15,7 @@ var _photo := Weather.DYNAMIC
 var _flakes: ColorRect
 var _effect := ShaderMaterial.new()
 var _previous := -1
+var _last_style := -1
 
 
 func configure(session: Node3D) -> void:
@@ -59,13 +60,16 @@ func refresh() -> void:
 	if mode != Weather.CLEAR:
 		var tint := Color("#a8b3be") if mode == Weather.FOG else Color("#788fa9")
 		env.environment.fog_light_color = env.environment.fog_light_color.lerp(tint, 0.46)
-	if mode == _previous:
+	var style: int = Preferences.values.world_style
+	if mode == _previous and style == _last_style:
 		return
 	_previous = mode
+	_last_style = style
 	var material: StandardMaterial3D = coast.land.kit.material(CoastRoads.ASPHALT)
 	material.roughness = 0.24 if rain else 0.87
 	material.metallic = 0.24 if rain else 0.0
-	material.albedo_color = Color("#656e7c") if snow else CoastRoads.ASPHALT
+	var asphalt := Color("#455260") if style == 1 else CoastRoads.ASPHALT
+	material.albedo_color = Color("#656e7c") if snow else asphalt
 	coast.car.road_weather = "snow" if snow else ("wet_asphalt" if rain else "asphalt")
 	coast.sound.rain = 1.0 if rain else 0.0
 	_flakes.visible = rain or snow

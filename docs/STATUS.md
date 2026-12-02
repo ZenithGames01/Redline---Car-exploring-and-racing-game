@@ -192,3 +192,14 @@ The shipped v0.1.0 tag remains on the original desktop slice. A completed releas
 ### Phase 8 playtest
 
 `PATH="$PWD/.venv/bin:$PATH" bash tools/ci/check.sh` covers the original two acts, the continuous summit-to-depot drive, new discoveries, a road-surface scan, the new event types, and the story from a completed v0.1.0 profile through the finale. Both closing choices have distinct dialogue and a saved ending. The artistic validation measures Vesper’s shell at 3,262, 1,518 and 644 triangles from nearest to farthest LOD.
+
+## Phase 9 · Alternate scenery style and release preparation
+
+- [x] Add a persistent, live Standard / Low Poly choice in Display settings.
+- [x] Import ten non-residential scenery meshes, the color atlas, and the forest HDRI into the supplied-model preview.
+- [x] Use the scenery in Harbor City, the docks, Salt Flats, Pine Valley, and the Test Track. Match the alternate meshes to the existing world geometry.
+- [x] Verify mode changes during a paused drive with weather, camera, collision, and event state in place.
+- [ ] Confirm redistribution provenance for the supplied scenery before adding those files to the public repository.
+- [ ] Continue expansion and device playtesting before assembling a wider release candidate.
+
+The supplied-model preview keeps the existing fictional car roster. The archive’s vehicles and ordinary houses were left out of the scenery export. Windows and Linux preview builds carry the supplied scenery. Source builds use a procedural palette if the optional pack is absent.

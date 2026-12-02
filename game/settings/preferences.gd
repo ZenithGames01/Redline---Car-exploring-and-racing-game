@@ -5,6 +5,7 @@ signal changed
 const SAVE := "user://preferences.cfg"
 const BUS_LABELS := ["Master", "Music", "Engine", "Effects", "Voice"]
 const WEATHER := ["Dynamic", "Clear", "Rain", "Fog", "Snow"]
+const WORLD_STYLES := ["Standard", "Low Poly"]
 const QUALITY := ["Performance", "Balanced", "High"]
 const PALETTES := ["Default", "Blue and amber", "High contrast"]
 const BINDINGS := {
@@ -14,7 +15,7 @@ const BINDINGS := {
 }
 const DEFAULTS := {
 	"Master": 0.85, "Music": 0.44, "Engine": 0.75, "Effects": 0.65, "Voice": 1.0,
-	"quality": 1, "weather": 0, "hud_scale": 1.0, "minimal_hud": false, "palette": 0,
+	"quality": 1, "world_style": 0, "weather": 0, "hud_scale": 1.0, "minimal_hud": false, "palette": 0,
 	"subtitle_size": 1, "subtitle_backdrop": true, "steady_camera": false,
 	"one_hand": false, "show_performance": false, "tutorial_done": false,
 }
@@ -140,6 +141,8 @@ func _limit(key: String, value: Variant) -> Variant:
 	if key in BUS_LABELS:
 		return clampf(value, 0.0, 1.0)
 	match key:
+		"world_style":
+			return clampi(value, 0, WORLD_STYLES.size() - 1)
 		"quality", "subtitle_size", "palette":
 			return clampi(value, 0, 2)
 		"weather":

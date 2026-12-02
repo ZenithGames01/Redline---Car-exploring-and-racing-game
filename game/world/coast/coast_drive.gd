@@ -2,6 +2,8 @@ extends DrivingSession
 
 const WEATHER := preload("res://world/coast/coast_weather.gd")
 const EVENTS := preload("res://world/events/event_session.gd")
+const STYLIZED_SKY := preload("res://world/coast/low_poly_sky.gdshader")
+const SCENERY := preload("res://world/coast/low_poly_scenery.gd")
 const ATMOSPHERE := preload("res://world/coast/coast_daylight.gd")
 
 var route := CoastRoute.new()
@@ -18,6 +20,11 @@ var _save_pending := false
 var _sun: DirectionalLight3D
 var _headlights: SpotLight3D
 var _daylight: RefCounted
+var _standard_sky: Sky
+var _stylized_sky: Sky
+var _stylized_material := ShaderMaterial.new()
+var _forest_panorama: Texture2D
+var _last_sky_style := -1
 
 @onready var land: Node3D = $Land
 
@@ -49,6 +56,8 @@ func _ready() -> void:
 	weather = WEATHER.new()
 	add_child(weather)
 	weather.configure(self)
+	_configure_sky()
+	Preferences.changed.connect(_refresh_sky)
 	_set_clock()
 	weather.refresh()
 	_update_progress()
@@ -180,10 +189,48 @@ func _exit_tree() -> void:
 
 
 func _set_clock() -> void:
-	_daylight.apply(clock_hour, _sun, $WorldEnvironment.environment)
+	var environment: Environment = $WorldEnvironment.environment
+	var style: int = Preferences.values.world_style
+	if style != _last_sky_style:
+		environment.sky = _stylized_sky if style == 1 else _standard_sky
+		_last_sky_style = style
+	_daylight.apply(clock_hour, _sun, environment, _standard_sky.sky_material)
+	if style == 1:
+		_stylized_light(environment)
 	_headlights.light_energy = lerpf(6.4, 0.0, smoothstep(0.08, 0.75, _sun.light_energy))
 	_headlights.visible = _headlights.light_energy > 0.01
 	land.set_night(_sun.light_energy < 0.55)
+
+
+func _configure_sky() -> void:
+	var world := $WorldEnvironment as WorldEnvironment
+	world.environment = world.environment.duplicate(true)
+	_standard_sky = world.environment.sky
+	_stylized_sky = Sky.new()
+	_stylized_sky.radiance_size = Sky.RADIANCE_SIZE_64
+	_stylized_sky.process_mode = Sky.PROCESS_MODE_REALTIME
+	_stylized_material.shader = STYLIZED_SKY
+	_stylized_sky.sky_material = _stylized_material
+	if ResourceLoader.exists(SCENERY.PANORAMA, "Texture2D"):
+		_forest_panorama = load(SCENERY.PANORAMA) as Texture2D
+		_stylized_material.set_shader_parameter("forest", _forest_panorama)
+
+
+func _refresh_sky() -> void:
+	_set_clock()
+	weather.refresh()
+
+
+func _stylized_light(environment: Environment) -> void:
+	var light := smoothstep(0.06, 0.94, _sun.light_energy)
+	var top := Color("#182f50").lerp(Color("#497fb1"), light)
+	var edge := Color("#4f496c").lerp(Color("#ffbf8d"), light)
+	_stylized_material.set_shader_parameter("zenith", top)
+	_stylized_material.set_shader_parameter("horizon", edge)
+	var in_forest := car.position.z <= CoastRoute.PINES and car.position.z > CoastRoute.HIGHWAY
+	var forest_mix := light * 0.43 if in_forest and _forest_panorama != null else 0.0
+	_stylized_material.set_shader_parameter("forest_amount", forest_mix)
+	environment.fog_light_color = edge.lerp(Color("#8ca1ba"), 0.60)
 
 
 func _apply_quality() -> void:

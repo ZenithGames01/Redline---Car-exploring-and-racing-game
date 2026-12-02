@@ -89,6 +89,7 @@ func _audio(page: VBoxContainer) -> void:
 
 
 func _display(page: VBoxContainer) -> void:
+	_option(page, "World style", "world_style", Preferences.WORLD_STYLES)
 	_option(page, "Graphics quality", "quality", Preferences.QUALITY)
 	_option(page, "Free-roam weather", "weather", Preferences.WEATHER)
 	_toggle(page, "Performance overlay", "show_performance")

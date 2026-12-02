@@ -15,6 +15,7 @@ func build(land: Node3D, route: CoastRoute, kit: CoastKit) -> void:
 	_ground(land, route, kit, highway, route.points.size() - 1, 27.0, VERGE, "grass")
 	_loop(land, kit)
 	_details(land, route, kit, flats, pines, highway)
+	_scenery(land, route)
 
 
 func _ground(land: Node3D, route: CoastRoute, kit: CoastKit, first: int, last: int,
@@ -98,3 +99,14 @@ func _details(land: Node3D, route: CoastRoute, kit: CoastKit, flats: int, pines:
 	for index: int in signs:
 		var shoulder := route.points[index] + route.right_at(index) * 8.5
 		kit.sign(land, signs[index], shoulder, 8.0, Color("#355d64"))
+
+
+func _scenery(land: Node3D, route: CoastRoute) -> void:
+	var index := route.index_at_z(-2060.0)
+	var point := route.points[index] + route.right_at(index) * 38.0 - Vector3.UP * 0.24
+	land.scenery.place(land._detail_cell(point), "processing_plant", point,
+		Vector3(24.0, 11.5, 26.0))
+	index = route.index_at_z(-2390.0)
+	point = route.points[index] - route.right_at(index) * 24.0 - Vector3.UP * 0.24
+	land.scenery.place(land._detail_cell(point), "industrial_frame", point,
+		Vector3(12.0, 7.8, 11.0), PI * 0.5)
