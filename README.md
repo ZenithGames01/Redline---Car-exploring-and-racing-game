@@ -66,15 +66,15 @@ Run `godot --path game -- --test-track` to start directly on the track. The same
 
 Press **P** or **D-pad Left** while driving to freeze the scene. Use **WASD** and **Q/E** to move, and hold the right mouse button to look around. On a gamepad, look with the right stick and hold **RB / R1** to move with the left stick and triggers. Adjust the lens, focus, blur, color, weather, and time of day, then choose **Save PNG** or **Open photo folder**.
 
-Choose **Settings → Display → World style → Low Poly** to change the look of Cinder Coast and the Test Track. The supplied-model preview adds alternate bodies for all four drivable cars, traffic and parked vehicles, 20 Harbor City houses, skyline buildings, industrial structures, street props, and trees. The setting saves automatically and takes effect during a paused drive.
+REDLINE starts in **Low Poly** on a fresh profile. Switch styles any time in **Settings → Display → World style**. The supplied-model preview includes four alternate car bodies, traffic and parked vehicles, 20 Harbor City houses, skyline buildings, industrial structures, street props, and trees. The setting saves automatically and takes effect during a paused drive.
 
 Open **Settings** from the title or pause menu for five mixer channels, graphics presets, free-roam weather, key remapping, and accessibility controls. One-handed driving uses the arrow keys, **Shift** for the handbrake, and **Shift + Down** for reverse. Start the Test Track for the driving guide, or replay it from the pause menu.
 
 ## Build a car
 
-Open **Garage / Part Lab** from the title or pause menu. Choose Ignition, Morrow Finch, Vela Rook, or Aster Vesper, pick a part slot, and select an upgrade. Press **Apply selected part** to fit it. The garage lists any required parts. Installs are free in Part Lab.
+Open **Garage / Part Lab** from the title or pause menu. The six-car roster includes the Vela Lark AWD gravel wagon and Morrow Strata RWD grand tourer. Choose a car, pick a part slot, and press **Apply selected part** to fit an upgrade. The garage lists any required parts. Installs are free in Part Lab.
 
-The four cars have distinct Blender bodies, wheels, and chassis hulls. Selecting an aero slot turns the car on the stand, and the wing or splitter animates into place when fitted. Compare the dyno curves and performance index with the factory values as you adjust tuning. **Drive this build** sends the selected setup to the Test Track in Third Person. Each car's setup is stored in `user://garage.json`. Use `-- --garage` to open the garage directly.
+Each car has its own body, wheels, chassis hull and engine mix. Selecting an aero slot turns the car on the stand, and the wing or splitter animates into place when fitted. Compare the dyno curves and performance index with the factory values as you adjust tuning. **Drive this build** sends the selected setup to the Test Track in Third Person. Each car's setup is stored in `user://garage.json`. Use `-- --garage` to open the garage directly.
 
 ## Verify a change
 

@@ -16,6 +16,7 @@ on:
       - feature/full-campaign
       - feature/low-poly
       - feature/precision-events
+      - feature/supplied-low-poly-cars-houses
 
 permissions:
   contents: read

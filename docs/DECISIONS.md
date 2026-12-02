@@ -16,3 +16,4 @@
 | Continue v0.1.0 saves into Act 3 | The original completed step now leads directly into the Flats. Existing profile data retains its schema and the new decisions have separate keys. |
 | Add the roadster as the first Phase 8 car | The Aster Vesper extends the existing Blender and parts pipeline while the broader roster continues in smaller batches. |
 | Use the supplied cars as Low Poly exteriors | The four existing garage entries retain their builds and handling. The alternate bodies use their supplied color atlas, and their wheel meshes follow the existing suspension. |
+| Make Low Poly the base style | Fresh profiles and Restore defaults select Low Poly. Earlier choices remain valid. A photorealistic version is future work. |

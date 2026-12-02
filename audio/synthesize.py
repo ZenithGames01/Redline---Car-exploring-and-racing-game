@@ -67,7 +67,10 @@ def music(name, race):
 
 if __name__ == "__main__":
     ROOT.mkdir(parents=True, exist_ok=True)
-    for car, hz, rasp in [("ignition", 44, 0.36), ("finch", 52, 0.12), ("rook", 36, 0.48), ("vesper", 56, 0.29)]:
+    for car, hz, rasp in [
+        ("ignition", 44, 0.36), ("finch", 52, 0.12), ("rook", 36, 0.48), ("vesper", 56, 0.29),
+        ("lark", 48, 0.24), ("strata", 32, 0.55),
+    ]:
         engine(f"{car}_coast", hz, rasp, 0.0)
         engine(f"{car}_load", hz, rasp, 1.0)
     noise_loop("tire", 227, 1, 0.18, 0.21, 0.30)

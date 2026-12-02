@@ -1,4 +1,4 @@
-"""Generate REDLINE's three modular Blender cars, LOD exports and studio previews."""
+"""Generate REDLINE's modular Blender cars, LOD exports and studio previews."""
 import argparse
 import math
 from pathlib import Path
@@ -54,6 +54,28 @@ DESIGNS = {
         "roof": [(-.30, .51, 1.05, 1.11, 1.15), (.02, .57, 1.10, 1.16, 1.20),
                  (.43, .55, 1.08, 1.13, 1.18), (.67, .49, .98, 1.04, 1.11)],
         "paint": (.12, .56, .42), "wing": (0, 1.73, .72), "seams": (-.48, .59),
+    },
+    "lark": {
+        "shell": [(-2.24, .82, .69, .84), (-1.92, .91, .77, .91), (-1.22, .98, .83, .95),
+                  (-.70, .94, .84, .98), (.35, .94, .86, 1.0), (1.23, .98, .88, 1.02),
+                  (1.91, .94, .88, 1.01), (2.23, .88, .81, .96)],
+        "glass": [(-.91, .73, .90, .96, 1.02), (-.34, .67, .91, 1.40, 1.49),
+                  (1.57, .65, .91, 1.43, 1.52), (2.02, .70, .93, 1.25, 1.34),
+                  (2.20, .72, .92, .98, 1.02)],
+        "roof": [(-.39, .55, 1.43, 1.47, 1.51), (.06, .65, 1.47, 1.52, 1.55),
+                 (1.60, .64, 1.46, 1.52, 1.55), (1.98, .57, 1.32, 1.37, 1.42)],
+        "paint": (.68, .35, .06), "wing": (0, 1.83, 1.43), "seams": (-.46, .36, 1.16),
+    },
+    "strata": {
+        "shell": [(-2.26, .85, .53, .67), (-1.97, .95, .65, .79), (-1.25, 1.01, .73, .83),
+                  (-.62, .95, .71, .84), (.41, .94, .74, .86), (1.22, 1.01, .77, .89),
+                  (1.91, .99, .77, .87), (2.28, .91, .69, .79)],
+        "glass": [(-.66, .74, .76, .81, .86), (-.14, .64, .79, 1.14, 1.22),
+                  (.57, .64, .79, 1.17, 1.24), (1.49, .73, .82, .91, .95),
+                  (1.88, .75, .82, .85, .89)],
+        "roof": [(-.19, .55, 1.18, 1.21, 1.25), (.13, .65, 1.21, 1.25, 1.28),
+                 (.65, .61, 1.20, 1.23, 1.27), (1.14, .57, 1.04, 1.08, 1.15)],
+        "paint": (.27, .10, .51), "wing": (0, 1.98, .86), "seams": (-.22, .98),
     },
 }
 
@@ -188,7 +210,8 @@ def hood_and_hatch(prefix, design, paint, detail):
 
 def details(prefix, design, m, lod):
     front, rear = design["shell"][0][0], design["shell"][-1][0]
-    level = {"car_ignition": .64, "car_finch": .73, "car_rook": .70, "car_vesper": .56}[prefix]
+    level = {"car_ignition": .64, "car_finch": .73, "car_rook": .70, "car_vesper": .56,
+             "car_lark": .78, "car_strata": .68}[prefix]
     bevel = .025 if lod == 0 else .0
     face_bevel = .017 if lod == 1 else bevel
     box(prefix + "_grille", (0, front - .011, level - .095), (1.04, .065, .136), m["trim"], face_bevel)
@@ -198,8 +221,9 @@ def details(prefix, design, m, lod):
         height = .12 if prefix == "car_finch" else .061
         box(prefix + f"_headlight_{side}", (side * .57, front - .025, level),
             (light, .048, height), m["white"], face_bevel)
-        rear_size = (.12, .055, .22) if prefix == "car_finch" else (.38, .055, .077)
-        tail_height = {"car_ignition": .615, "car_finch": .77, "car_rook": .74, "car_vesper": .60}[prefix]
+        rear_size = (.12, .055, .22) if prefix in ("car_finch", "car_lark") else (.38, .055, .077)
+        tail_height = {"car_ignition": .615, "car_finch": .77, "car_rook": .74, "car_vesper": .60,
+                       "car_lark": .87, "car_strata": .72}[prefix]
         box(prefix + f"_taillight_{side}", (side * .585, rear + .012, tail_height),
             rear_size, m["red"], bevel)
         if lod == 2:
@@ -226,6 +250,20 @@ def details(prefix, design, m, lod):
                 m["trim"], .0)
     if prefix == "car_ignition" and lod < 2:
         box(prefix + "_tail_trim", (0, rear + .019, .675), (1.27, .035, .097), m["trim"], bevel)
+    if prefix == "car_lark":
+        for side in (-1, 1):
+            box(prefix + f"_roof_rail_{side}", (side * .48, .76, 1.55), (.058, 1.5, .11),
+                m["trim"], bevel)
+            box(prefix + f"_fog_{side}", (side * .28, front - .045, .65), (.19, .09, .12),
+                m["amber"], bevel)
+        box(prefix + "_front_plate", (0, front + .01, .48), (.95, .15, .10), m["silver"], bevel)
+    if prefix == "car_strata":
+        box(prefix + "_tail_trim", (0, rear + .007, .72), (1.49, .05, .14), m["trim"], bevel)
+        box(prefix + "_tail_accent", (0, rear + .037, .72), (.57, .018, .036), m["red"], bevel)
+        if lod < 2:
+            for side in (-1, 1):
+                box(prefix + f"_hood_vent_{side}", (side * .43, -1.47, .82), (.13, .41, .055),
+                    m["trim"], bevel)
 
 
 def build_shell(car_id, design, level, m):
@@ -262,7 +300,8 @@ def parent_at_world(component, pivot):
 
 def wheels(car_id, m):
     prefix = f"car_{car_id}"
-    spokes, width = {"ignition": (5, .266), "finch": (4, .225), "rook": (7, .252), "vesper": (6, .235)}[car_id]
+    spokes, width = {"ignition": (5, .266), "finch": (4, .225), "rook": (7, .252),
+                     "vesper": (6, .235), "lark": (8, .248), "strata": (5, .276)}[car_id]
     for name, (x, y) in AXLES.items():
         outward = math.copysign(1, x)
         pivot = spacer(f"{prefix}_wheel_{name}", (x, y, .33))
@@ -391,7 +430,8 @@ def build_car(car_id, preview_dir):
         pivot = bpy.data.objects[f"car_{car_id}_wheel_{suffix}"].matrix_world.translation
         if (pivot - Vector((x, y, .33))).length > .001:
             raise RuntimeError(f"Incorrect {suffix} wheel pivot on {car_id}")
-    hull_size = {"ignition": (1.83, 4.18), "finch": (1.76, 3.69), "rook": (1.87, 4.36), "vesper": (1.79, 3.87)}[car_id]
+    hull_size = {"ignition": (1.83, 4.18), "finch": (1.76, 3.69), "rook": (1.87, 4.36),
+                 "vesper": (1.79, 3.87), "lark": (1.85, 4.31), "strata": (1.90, 4.40)}[car_id]
     collision = box(f"car_{car_id}_collision", (0, 0, .78),
                     (hull_size[0], hull_size[1], .62), m["trim"], .0)
     export([*wheel_objects, collision], EXPORTS / f"vehicles/{car_id}_hardware.glb")
@@ -446,14 +486,14 @@ def build_kit(preview_dir):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--preview-dir", type=Path)
-    parser.add_argument("--car", choices=DESIGNS)
+    parser.add_argument("--car", action="append", choices=DESIGNS)
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
     if args.preview_dir:
         args.preview_dir = args.preview_dir.resolve()
         args.preview_dir.mkdir(parents=True, exist_ok=True)
     for folder in (EXPORTS / "vehicles", EXPORTS / "parts", SOURCES):
         folder.mkdir(parents=True, exist_ok=True)
-    for car_id in [args.car] if args.car else DESIGNS:
+    for car_id in args.car or DESIGNS:
         build_car(car_id, args.preview_dir)
     if not args.car:
         build_kit(args.preview_dir)

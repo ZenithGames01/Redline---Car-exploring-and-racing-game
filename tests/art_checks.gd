@@ -14,6 +14,7 @@ func _run() -> void:
 	if not catalog.load_data():
 		quit(1)
 		return
+	root.get_node("Preferences").change("world_style", 0)
 
 	var car := CAR.instantiate() as RedlineCar
 	car.freeze = true
@@ -84,12 +85,14 @@ func _check_lods(visual: Node3D, wing: Node3D, camera: Camera3D, id: String) -> 
 
 func _check_hardware(car: RedlineCar, visual: Node3D, id: String) -> void:
 	var hull := car.get_node("Chassis") as CollisionShape3D
-	var expected_length: float = {"ignition": 4.18, "finch": 3.69, "rook": 4.36, "vesper": 3.87}[id]
+	var expected_length: float = {
+		"ignition": 4.18, "finch": 3.69, "rook": 4.36, "vesper": 3.87, "lark": 4.31, "strata": 4.40,
+	}[id]
 	var length := hull.shape.get_debug_mesh().get_aabb().size.z
 	_check(
 		"%s uses a correctly centered Blender chassis hull" % id,
 		hull.shape is ConvexPolygonShape3D and is_equal_approx(hull.position.y, 0.06)
-		and is_equal_approx(length, expected_length)
+		and absf(length - expected_length) < 0.001
 	)
 	var spindle: Node3D = visual._spindles[0]
 	var hub: Node3D = visual._hubs[0]

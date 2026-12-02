@@ -1,6 +1,8 @@
 # World style pipeline
 
-Open **Settings → Display → World style** in the title or pause menu. **Standard** uses the original scenery. **Low Poly** sets the alternate road, terrain and sky colors. The optional scenery pack adds Harbor City facades, forest trees, industrial structures, benches, fences and crates. The optional residential and car packs add 20 houses in Harbor City, models for traffic and parked cars, and an alternate exterior for each of the four playable cars. The playable exteriors use the supplied colors, and their wheels turn and spin on the original suspension. The Test Track uses the same preference for its cars, tarmac and verge props.
+**Low Poly** is the default world style. Open **Settings → Display → World style** in the title or pause menu to switch to **Standard**, which uses the original scenery. Saved style choices persist, and **Restore defaults** selects Low Poly.
+
+Low Poly sets the road, terrain and sky colors across Cinder Coast and the Test Track. The optional scenery pack adds Harbor City facades, forest trees, industrial structures, benches, fences and crates. The optional residential and car packs add 20 houses, traffic and parked vehicles, and four playable exteriors with colors from the supplied atlas. The Vela Lark and Morrow Strata use their original Blender bodies and support garage paint options. All cars use the same suspension in either style.
 
 The pack uses an explicit selection of ten FBX meshes. Each is placed by its ground pivot and fit to its intended world footprint. The existing world and tire collision stay in place. Trees use the same streamed detail cells as the original vegetation, with one instanced batch per cell. The Pine Valley sky blends the forest panorama near the horizon in daylight.
 

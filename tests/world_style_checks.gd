@@ -14,7 +14,11 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var prefs := root.get_node("Preferences")
+	_check("A fresh profile defaults to Low Poly", prefs.values.world_style == 1)
+	_check_legacy_preference(prefs)
+	prefs.change("world_style", 0)
 	prefs.reset()
+	_check("Restore defaults returns to Low Poly", prefs.values.world_style == 1)
 	change_scene_to_file("res://world/coast/cinder_coast.tscn")
 	await scene_changed
 	for frame in range(30):
@@ -24,6 +28,8 @@ func _run() -> void:
 	var scene := coast.land.scenery as RefCounted
 	var models: Dictionary = scene.meshes
 	_check_packs(models)
+	_check("Cinder Coast starts in Low Poly", scene.enabled)
+	prefs.change("world_style", 0)
 	var original := _road(coast)
 	var car: RedlineCar = coast.car
 	var position := car.position
@@ -71,6 +77,23 @@ func _run() -> void:
 	quit(int(_fails > 0))
 
 
+func _check_legacy_preference(prefs: Node) -> void:
+	var path := "user://legacy-display-check.cfg"
+	var config := ConfigFile.new()
+	config.set_value("save", "version", 1)
+	config.set_value("settings", "hud_scale", 1.15)
+	config.save(path)
+	prefs.load_from(path)
+	_check("A legacy profile without a style uses Low Poly and retains its HUD scale",
+		prefs.values.world_style == 1 and is_equal_approx(prefs.values.hud_scale, 1.15))
+	config.set_value("settings", "world_style", 0)
+	config.save(path)
+	prefs.load_from(path)
+	_check("An explicitly saved Standard preference remains selectable",
+		prefs.values.world_style == 0)
+	DirAccess.remove_absolute(path)
+
+
 func _check_packs(models: Dictionary) -> void:
 	if ResourceLoader.exists(PACK, "PackedScene"):
 		var allowed := ["harbor_tower", "quay_tower", "warehouse", "processing_plant",
@@ -96,7 +119,7 @@ func _test_cars(coast: Node3D, prefs: Node) -> void:
 	var mounted := 0
 	var traffic := 0
 	var collision_preserved := true
-	for id: String in CarCatalog.CAR_IDS:
+	for id: String in ["ignition", "finch", "rook", "vesper"]:
 		prefs.change("world_style", 0)
 		car.apply_build(garage.catalog.stats_for(id))
 		var hull := car.get_node("Chassis").shape as Shape3D
@@ -115,6 +138,11 @@ func _test_cars(coast: Node3D, prefs: Node) -> void:
 	for driver: Node3D in coast._traffic:
 		traffic += int(not driver._standard.visible and driver.get_child(-1) is MeshInstance3D)
 	_check("All four active traffic cars use supplied meshes in Low Poly", traffic == 4)
+	for id: String in ["lark", "strata"]:
+		car.apply_build(garage.catalog.stats_for(id))
+		_check("%s displays its original shell with the supplied pack installed" % id,
+			visual._street_body == null and visual._levels[visual._lod].visible)
+	car.apply_build(garage.catalog.stats_for("vesper"))
 	paused = false
 	Input.action_press("accelerate")
 	await _frames(85)
@@ -142,10 +170,10 @@ func _frames(count: int) -> void:
 
 func _test_track(prefs: Node) -> void:
 	paused = false
+	prefs.reset()
 	change_scene_to_file("res://world/test_track.tscn")
 	await scene_changed
 	var track := current_scene.get_node("TrackBuilder")
-	prefs.change("world_style", 1)
 	_check("The Test Track uses the saved world style and presents its scenery",
 		track.scenery.enabled and track._material(track.ASPHALT).albedo_color == Color("#48546a"))
 	prefs.change("world_style", 0)

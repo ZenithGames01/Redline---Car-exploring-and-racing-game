@@ -17,7 +17,7 @@ Use shared clearcoat paint, rubber, glass, chrome, carbon and emissive materials
 
 ## Modular roster
 
-The current garage and Test Track load the distinct `ignition`, `finch` and `rook` shells. Each source scene in `art/blender/` contains its LOD collections, modular panels, wheel pivots, brake components, and a separate collision hull. Keep the meter scale and wheel centers fixed at ±0.82 m, with a 2.48 m wheelbase.
+The garage and Test Track load shells for Ignition, Finch, Rook, Vesper, Lark and Strata. Each source scene in `art/blender/` contains its LOD collections, modular panels, wheel pivots, brake components, and a separate collision hull. Keep the meter scale and wheel centers fixed at ±0.82 m, with a 2.48 m wheelbase.
 
 The runnable assets are in `game/assets/vehicles/` and `game/assets/parts/`. The Blender direction conversion happens at the Godot car art root. The aero modules are authored at the origin and keep the same orientation as their mounts, so the imported part can take its parent socket transform directly. The runtime car selects its shell at 32 m and 66 m. The hero shell retains paintable panels, cabin geometry and trim. It shares its socket locations with the simpler shells. Each hardware GLB contains centered axle pivots, a separate brake pivot at every corner, and a convex chassis hull. Godot binds the wheels and brakes to the suspension hubs and keeps brake calipers separate from wheel spin. Tire and rim choices resize the corresponding components while retaining the original axle centers. The convex hull supplies physical chassis contact and the raycast rig supplies tire contact.
 
@@ -27,7 +27,7 @@ Rebuild all of the source and runtime assets, render studio previews, and check 
 bash tools/blender/rebuild_roster.sh --preview-dir build/art-previews
 ```
 
-The build command replaces the four generated Blender files and matching GLB exports. It starts from a factory scene. Back up manual edits to these generated files before rebuilding. To check reviewed meshes after a manual export, run the validator and Godot import directly. The four aero parts share an editable `aero_kit.blend` and are rendered together. CI checks their names and mesh budgets plus the car scale, LOD order, socket orientation and in-game attachment.
+The build command replaces the generated Blender files and matching GLB exports. Use `--car lark --car strata` to rebuild only those cars. Back up manual edits to generated files before rebuilding. To check reviewed meshes after a manual export, run the validator and Godot import directly. The four aero parts share an editable `aero_kit.blend` and are rendered together. CI checks their names and mesh budgets plus the car scale, LOD order, socket orientation and in-game attachment.
 
 The generator bakes local ambient occlusion per face corner using 24 hemisphere samples and a 0.65 m search radius. It bakes after simplifying each shell and exports the result as vertex colors. Godot multiplies the factory or fitted paint by those colors, so color swaps keep the shading. These are lightweight shell bakes intended for the garage and open-world vehicles. Phase 4 extends the pipeline to modular roads and the Harbor City kit.
 

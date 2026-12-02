@@ -6,6 +6,7 @@ const SAVE := "user://preferences.cfg"
 const BUS_LABELS := ["Master", "Music", "Engine", "Effects", "Voice"]
 const WEATHER := ["Dynamic", "Clear", "Rain", "Fog", "Snow"]
 const WORLD_STYLES := ["Standard", "Low Poly"]
+const DEFAULT_WORLD_STYLE := 1
 const QUALITY := ["Performance", "Balanced", "High"]
 const PALETTES := ["Default", "Blue and amber", "High contrast"]
 const BINDINGS := {
@@ -15,7 +16,8 @@ const BINDINGS := {
 }
 const DEFAULTS := {
 	"Master": 0.85, "Music": 0.44, "Engine": 0.75, "Effects": 0.65, "Voice": 1.0,
-	"quality": 1, "world_style": 0, "weather": 0, "hud_scale": 1.0, "minimal_hud": false, "palette": 0,
+	"quality": 1, "world_style": DEFAULT_WORLD_STYLE, "weather": 0, "hud_scale": 1.0,
+	"minimal_hud": false, "palette": 0,
 	"subtitle_size": 1, "subtitle_backdrop": true, "steady_camera": false,
 	"one_hand": false, "show_performance": false, "tutorial_done": false,
 }
