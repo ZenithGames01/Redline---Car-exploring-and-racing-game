@@ -30,9 +30,11 @@ Use **Continue Story** on the title screen to pick up where you left off, or use
 
 ## Race in Cinder Coast
 
-In free roam, press **J** or **D-pad Up** to choose from fifteen closed-course events. Sprints and two-lap circuits have a rival with four pace settings. Switchback Hill Climb and Switchback Descent can replay your own fastest run as a ghost. Drift routes score speed and angle while the car slides forward along the marked road. The inland expansion adds a speed trap, a drag strip, a muddy rally, a recorder delivery, and a three-lap endurance race.
+In free roam, press **J** or **D-pad Up** to choose from eighteen closed-course events. Sprints and two-lap circuits have a rival with four pace settings. Switchback Hill Climb and Switchback Descent can replay your own fastest run as a ghost. Drift routes score speed and angle while the car slides forward along the marked road. The inland expansion adds a speed trap, a drag strip, a muddy rally, a recorder delivery, and a three-lap endurance race.
 
 Wait for **GO**, then cross the highlighted checkpoints in order. Tap **Space** or **A / Cross** to apply the rear handbrake. Results track time or drift points, medals, and personal bests for the current car. Press **T** or click the **left stick** during a run to restart. The pause menu also lets you leave an event and reopen the roads to traffic.
+
+**Quay Slalom** times eight alternating gates. **Dockside Parking** scores how closely you center the car in the bay after a 1.5-second stop. **Salt Flats Eco Run** scores a combination of gentle throttle, staying on the tarmac under 65 km/h, and finishing within the time allowance.
 
 Choose **Redline Rush** to link Tunnel Dash, Survey Speed Trap, and Relay Delivery. Earn a medal in each to keep going and collect a reward at the end. The **Daily Challenge** selects a new course at midnight UTC using a local rotation. It needs no account or network connection.
 

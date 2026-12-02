@@ -21,6 +21,7 @@ var elapsed := 0.0
 var next_gate := 0
 var lap := 1
 var drift := DriftScore.new()
+var precision := PrecisionRun.new()
 var rival_pace := 1.0
 var rival_name := "Quay Runner"
 var story_heat: Dictionary = {}
@@ -171,6 +172,7 @@ func _reset_run() -> void:
 	next_gate = 0
 	lap = 1
 	drift = DriftScore.new()
+	precision = PrecisionRun.new()
 	_drift_distance = 0.0
 	result_value = 0.0
 	peak_brake = 22.0
@@ -187,6 +189,8 @@ func _reset_run() -> void:
 	_recording = []
 	_clear_props()
 	_place_gates()
+	if current.metric == "parking":
+		_place_bay()
 	var target: float = story_heat.get("rival_seconds", current.rival_seconds)
 	rival_name = story_heat.get("rival", "Quay Runner")
 	if target > 0.0:
@@ -241,9 +245,22 @@ func tick(delta: float) -> void:
 func _advance_run(delta: float) -> void:
 	elapsed += delta
 	var car_position := drive.car.position
+	if next_gate == current.gates.size():
+		if precision.park(delta, current.parking_pose(), drive.car.global_transform,
+				drive.car.linear_velocity.length()):
+			_finish()
+		return
 	peak_brake = maxf(peak_brake, drive.car.brake_temperature)
 	if current.metric == "cargo":
 		_update_cargo(delta)
+	elif current.metric == "economy":
+		var car := drive.car
+		var paved := 0
+		for wheel in car.wheels:
+			if wheel.touching and wheel.surface == "asphalt":
+				paved += 1
+		precision.sample_eco(delta, car.controls.throttle, car.rpm / car.rpm_limit,
+			car.linear_velocity.length(), paved >= 3)
 	var segment := current.nearest_segment(next_gate, car_position)
 	turn_distance = INF
 	for turn in current.turns:
@@ -263,6 +280,10 @@ func _advance_run(delta: float) -> void:
 		_columns[next_gate].hide()
 		next_gate += 1
 		if next_gate == current.gates.size():
+			if current.metric == "parking":
+				_style_gate(_columns[-1], _active_color)
+				wrong_way = false
+				return
 			if lap == current.laps:
 				_finish()
 				return
@@ -340,6 +361,10 @@ func _finish() -> void:
 		result_value = roundf(gate_speed)
 	elif current.metric == "cargo":
 		result_value = roundf(package_intact)
+	elif current.metric == "parking":
+		result_value = floorf(precision.parking_score)
+	elif current.metric == "economy":
+		result_value = floorf(precision.economy(elapsed))
 	var max_ghost_time := EventRecords.SAMPLE_INTERVAL * (EventRecords.SAMPLE_LIMIT - 1)
 	var replay: Array = _recording if elapsed <= max_ghost_time else []
 	if story_heat.is_empty():
@@ -386,7 +411,7 @@ func _update_draft(car_position: Vector3) -> void:
 func _place_gates() -> void:
 	for index in range(current.gates.size()):
 		var point := current.gates[index]
-		var center := current.points[point]
+		var center := current.gate_center(index)
 		var axis := current.right_at(point)
 		var gate := Node3D.new()
 		_gates.add_child(gate)
@@ -416,6 +441,20 @@ func _update_turn_signs() -> void:
 	for index in range(current.turns.size()):
 		var turn := current.turns[index]
 		_turn_signs[index].visible = turn >= first and turn < current.gates[next_gate]
+
+
+func _place_bay() -> void:
+	var bay := Node3D.new()
+	_gates.add_child(bay)
+	bay.transform = current.parking_pose()
+	_columns.append(bay)
+	var size := CoastEvent.PARKING_SIZE
+	for side in [-1.0, 1.0]:
+		_column(bay, Vector3(side * size.x * 0.5, 0.035, 0),
+			Vector3(0.10, 0.02, size.y))
+		_column(bay, Vector3(0, 0.035, side * size.y * 0.5),
+			Vector3(size.x, 0.02, 0.10))
+	_style_gate(bay, _next_color)
 
 
 func _column(parent: Node3D, at: Vector3, dimensions: Vector3) -> MeshInstance3D:

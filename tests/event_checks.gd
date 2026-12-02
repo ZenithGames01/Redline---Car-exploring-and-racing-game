@@ -42,8 +42,8 @@ func _check_countdown() -> void:
 	_key(KEY_J, true)
 	await _wait_frames(8)
 	_key(KEY_J, false)
-	_check("J opens the fifteen-event menu",
-		paused and _panel.menu_open and _panel._launch_buttons.size() == 15)
+	_check("J opens the eighteen-event menu",
+		paused and _panel.menu_open and _panel._launch_buttons.size() == 18)
 	_panel._launch_buttons[0].pressed.emit()
 	await _wait_frames(8)
 	_check("Event starts the countdown and closes traffic", not paused and _traffic_enabled(false))
