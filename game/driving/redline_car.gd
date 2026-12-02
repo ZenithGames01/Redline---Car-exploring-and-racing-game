@@ -71,6 +71,7 @@ var rpm := RPM_IDLE
 var boost := 0.0
 var brake_temperature := 22.0
 var damage := 0.0
+var body_impact := 0.0
 var speed := 0.0
 var steer_angle := 0.0
 var draft_factor := 0.0
@@ -348,11 +349,12 @@ func _apply_chassis_forces(state: PhysicsDirectBodyState3D) -> void:
 
 
 func _update_damage(state: PhysicsDirectBodyState3D) -> void:
-	if not damage_enabled:
-		return
+	body_impact = 0.0
 	for index in range(state.get_contact_count()):
 		var impulse := state.get_contact_impulse(index).length()
-		damage = minf(1.0, damage + maxf(impulse - 4200.0, 0.0) / 36000.0)
+		body_impact = maxf(body_impact, impulse)
+		if damage_enabled:
+			damage = minf(1.0, damage + maxf(impulse - 4200.0, 0.0) / 36000.0)
 
 
 func _reset(state: PhysicsDirectBodyState3D) -> void:
@@ -363,6 +365,7 @@ func _reset(state: PhysicsDirectBodyState3D) -> void:
 	gear = 1
 	rpm = RPM_IDLE
 	damage = 0.0
+	body_impact = 0.0
 	speed = 0.0
 	boost = 0.0
 	brake_temperature = 22.0

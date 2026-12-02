@@ -45,6 +45,11 @@ func probe(state: PhysicsDirectBodyState3D, car: RedlineCar) -> void:
 	surface = hit.collider.get_meta(&"surface", "asphalt")
 	if surface == "asphalt":
 		surface = car.road_weather
+	elif surface == "gravel":
+		if car.road_weather == "wet_asphalt":
+			surface = "mud"
+		elif car.road_weather == "snow":
+			surface = "snow"
 	travel = car.ride_height - (origin.distance_to(point) - car.tire_radius)
 	var speed := velocity_at(state).dot(axis)
 	var damping := car.bump_damping if speed < 0.0 else car.rebound_damping

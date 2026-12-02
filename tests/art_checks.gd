@@ -84,7 +84,7 @@ func _check_lods(visual: Node3D, wing: Node3D, camera: Camera3D, id: String) -> 
 
 func _check_hardware(car: RedlineCar, visual: Node3D, id: String) -> void:
 	var hull := car.get_node("Chassis") as CollisionShape3D
-	var expected_length: float = {"ignition": 4.18, "finch": 3.69, "rook": 4.36}[id]
+	var expected_length: float = {"ignition": 4.18, "finch": 3.69, "rook": 4.36, "vesper": 3.87}[id]
 	var length := hull.shape.get_debug_mesh().get_aabb().size.z
 	_check(
 		"%s uses a correctly centered Blender chassis hull" % id,

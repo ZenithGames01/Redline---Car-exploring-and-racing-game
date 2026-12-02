@@ -1,5 +1,6 @@
 extends Node3D
 
+const INLAND := preload("res://world/coast/inland_land.gd")
 const GANTRY := preload("res://assets/coast/cargo_gantry.glb")
 const LAMP := preload("res://assets/coast/street_lamp.glb")
 
@@ -33,6 +34,7 @@ func build(region: CoastRoute) -> void:
 	roads.kit = kit
 	roads.build(self)
 	_build_tunnel()
+	INLAND.new().build(self, route, kit)
 	_build_sites()
 	_batch_details()
 
@@ -152,7 +154,7 @@ func _build_vegetation() -> void:
 	_tree.rings = 1
 	var random := RandomNumberGenerator.new()
 	random.seed = 406812
-	for point_index in range(35, route.points.size() - 10, 3):
+	for point_index in range(35, route.legacy_end - 9, 3):
 		if route.points[point_index].z > -505:
 			continue
 		for side in SIDES:
@@ -222,6 +224,16 @@ func _altitude(at: Vector2) -> float:
 	hill += 56.0 * sin(at.x * 0.014 + at.y * 0.0045) ** 2
 	var edge := smoothstep(42.0, 185.0, road.x)
 	var foothills := road.y - clearance + hill * edge
+	if at.y < -1390.0 and at.x > 455.0:
+		var best := 72.0 * 72.0
+		var cap := foothills
+		for index in range(route.legacy_end, mini(route.legacy_end + 150, route.points.size())):
+			var next := route.points[index]
+			var distance := at.distance_squared_to(Vector2(next.x, next.z))
+			if distance < best:
+				best = distance
+				cap = next.y - 3.4
+		foothills = minf(foothills, cap)
 	var blend := smoothstep(350.0, 515.0, -at.y)
 	return lerpf(-2.1, foothills, blend)
 

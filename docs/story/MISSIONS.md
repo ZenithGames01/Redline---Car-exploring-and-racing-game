@@ -1,6 +1,6 @@
 # Mission outline
 
-The first two acts are the playable story target. Gold times and difficulty multipliers award bonuses. Each required win has a reduced target on lower difficulties and a practice option with a quick retry.
+The five-act outline guides the playable campaign. The current dialogue and branch data live in [campaign.json](campaign.json). Gold times and difficulty multipliers award bonuses. Each required win has a reduced target on lower difficulties and a practice option with a quick retry.
 
 | ID | Act and mission | Activity | Outcome and unlock |
 | --- | --- | --- | --- |

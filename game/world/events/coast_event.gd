@@ -34,6 +34,21 @@ const COURSES := [
 		"start": -1328.0, "gates": [-1285.0, -1205.0, -1120.0, -1036.0, -939.0,
 			-852.0, -769.0, -683.0, -596.0, -516.0],
 		"targets": [67.0, 80.0, 98.0], "reverse": true},
+	{"id": "salt_speed", "title": "Survey Speed Trap", "type": "SPEED TRAP", "metric": "speed",
+		"start": -1966.0, "gates": [-2175.0, -2370.0], "targets": [200.0, 155.0, 110.0]},
+	{"id": "salt_drag", "title": "Salt Line", "type": "DRAG",
+		"start": -1980.0, "gates": [-2181.0, -2382.0],
+		"targets": [13.0, 16.0, 21.0], "rival": 16.0},
+	{"id": "pine_delivery", "title": "Relay Delivery", "type": "DELIVERY",
+		"metric": "cargo", "weather": 2, "start": -2500.0,
+		"gates": [-2605.0, -2705.0, -2800.0, -2865.0], "targets": [98.0, 90.0, 75.0]},
+	{"id": "pine_rally", "title": "Pine Valley Rally", "type": "RALLY",
+		"start": -2500.0, "gates": [-2580.0, -2660.0, -2735.0, -2830.0, -2915.0, -3000.0, -3090.0],
+		"targets": [41.0, 53.0, 67.0], "weather": 2},
+	{"id": "highway_loop", "title": "Old Highway Endurance", "type": "CIRCUIT",
+		"loop": [CoastRoute.LOOP_SOUTHWEST, CoastRoute.LOOP_NORTHEAST],
+		"elevation": CoastRoute.LOOP_HEIGHT, "laps": 3,
+		"targets": [148.0, 195.0, 232.0], "rival": 173.0},
 ]
 
 var id: String
@@ -50,6 +65,9 @@ var laps := 1
 var rival_seconds := 0.0
 var has_rival := false
 var is_drift := false
+var metric := ""
+var weather := 1
+var elevation := -0.013
 var half_width := CoastRoute.ROAD_HALF - 0.25
 
 
@@ -62,6 +80,9 @@ func _init(region: CoastRoute, catalog_index: int) -> void:
 	rival_seconds = row.get("rival", 0.0)
 	has_rival = rival_seconds > 0.0
 	is_drift = type == "DRIFT"
+	metric = row.get("metric", "")
+	weather = row.get("weather", 1)
+	elevation = row.get("elevation", -0.013)
 	targets = PackedFloat32Array(row["targets"])
 	if row.has("loop"):
 		_build_loop(row["loop"][0], row["loop"][1])
@@ -144,7 +165,7 @@ func _bend(corner: Vector2, inbound: Vector2, outbound: Vector2) -> void:
 
 
 func _append(at: Vector2) -> void:
-	points.append(Vector3(at.x, -0.013, at.y))
+	points.append(Vector3(at.x, elevation, at.y))
 
 
 func _flat(point: Vector3) -> Vector2:
@@ -174,13 +195,19 @@ func length_metres() -> float:
 
 
 func medal(result: float) -> String:
+	var higher := is_drift or not metric.is_empty()
 	for index in range(targets.size()):
-		if (is_drift and result >= targets[index]) or (not is_drift and result <= targets[index]):
+		if (higher and result >= targets[index]) or (not higher and result <= targets[index]):
 			return ["Gold", "Silver", "Bronze"][index]
 	return "Finished"
 
 
 func metric_text(value: float) -> String:
+	match metric:
+		"speed":
+			return "%d km/h" % roundi(value)
+		"cargo":
+			return "%d%% intact" % roundi(value)
 	return "%d pts" % roundi(value) if is_drift else time_text(value)
 
 

@@ -174,3 +174,21 @@ Dialogue uses on-screen text with structured speaker, emotion, and trigger field
 - [ ] Playtest physical wheel feel, tune drift medals, and measure the 1080p target on a mid-range GPU.
 
 The release contains three cars, two story acts, and ten events. Rina’s radio cue and text dialogue ship with the slice. The next regions and additional vehicles follow in Phase 8. See the [release notes](RELEASE_NOTES.md) and [performance report](PERFORMANCE.md).
+
+## Phase 8 · Inland expansion and campaign finale
+
+- [x] Add a continuous drive from Signal Point into Salt Flats, Pine Valley, and Old Highway Loop.
+- [x] Add three garages and two landmarks to discovery, map reveal, and fast travel.
+- [x] Add five events with speed-trap timing, a quarter-mile drag, recorder delivery, a wet rally, and three-lap endurance.
+- [x] Extend the v0.1.0 story save through Act 3’s telemetry investigation, Act 4’s relay, and Act 5’s final race and closing drive.
+- [x] Add an ally choice in each inland act, two preparation routes, and workshop or Prototype endings.
+- [x] Add the Aster Vesper roadster, its Blender source and three LODs, a distinct engine mix, and two parts for rally and endurance.
+- [x] Add the local Daily Challenge rotation and a three-event Redline Rush with one payout for the chain.
+- [ ] Extend the roster toward 40 and add the remaining precision and efficiency activities.
+- [ ] Balance the expanded catalog, tune event targets on physical hardware, and profile the larger world on a mid-range GPU.
+
+The shipped v0.1.0 tag remains on the original desktop slice. A completed release save opens Act 3’s briefing with the garage, records and notes intact. This expansion uses the existing versioned save and adds independent slots for the inland story choices.
+
+### Phase 8 playtest
+
+`PATH="$PWD/.venv/bin:$PATH" bash tools/ci/check.sh` covers the original two acts, the continuous summit-to-depot drive, new discoveries, a road-surface scan, the new event types, and the story from a completed v0.1.0 profile through the finale. Both closing choices have distinct dialogue and a saved ending. The artistic validation measures Vesper’s shell at 3,262, 1,518 and 644 triangles from nearest to farthest LOD.

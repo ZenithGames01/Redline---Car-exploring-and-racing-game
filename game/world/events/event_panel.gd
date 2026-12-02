@@ -21,6 +21,8 @@ var _result_time: Label
 var _result_details: Label
 var _retry: Button
 var _return: Button
+var _daily: Button
+var _daily_run: EventChallenge
 var _launch_buttons: Array[Button] = []
 var _records: Array[Label] = []
 
@@ -49,6 +51,13 @@ func show_events() -> void:
 		var course: CoastEvent = race.courses[index]
 		var best: float = race.best_for(course)
 		_records[index].text = "Personal best   " + (course.metric_text(best) if best > 0.0 else "—")
+	var day := floori(Time.get_unix_time_from_system() / 86400.0)
+	_daily_run = EventChallenge.daily(day)
+	var daily_course: CoastEvent = race.find_course(_daily_run.legs[0])
+	_daily.text = "Daily Challenge  ·  " + daily_course.title
+	var best: String = CampaignState.profile.medals.get(_daily_run.id, "")
+	if not best.is_empty():
+		_daily.text += "  /  " + best
 	get_tree().paused = true
 	race.drive.stop_feedback()
 	menu_open = true
@@ -102,8 +111,15 @@ func _build_menu() -> void:
 	_difficulty.select(1)
 	_difficulty.item_selected.connect(func(index: int) -> void: race.rival_pace = RIVAL_PACES[index])
 	header.add_child(_difficulty)
+	var featured := HBoxContainer.new()
+	body.add_child(featured)
+	_daily = _button(featured, "Daily Challenge", _begin_daily)
+	_daily.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var rush := _button(featured, "Redline Rush  ·  Three events", _begin_rush)
+	rush.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rush.tooltip_text = "Earn a medal in each course to move on. Restart to try the full chain again."
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size.y = 530
+	scroll.custom_minimum_size.y = 475
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
 	body.add_child(scroll)
@@ -144,7 +160,7 @@ func _build_result() -> void:
 	_result_time = _label(body, "", 38, PALE)
 	_result_details = _label(body, "", 17, MUTED)
 	_retry = _button(body, "Retry event", _retry_run)
-	_return = _button(body, "Return to free roam", dismiss_result)
+	_return = _button(body, "Return to free roam", _continue_result)
 	_result.hide()
 
 
@@ -173,6 +189,25 @@ func _begin(index: int) -> void:
 	race.begin(index)
 
 
+func _begin_daily() -> void:
+	close_events()
+	race.begin_challenge(_daily_run)
+
+
+func _begin_rush() -> void:
+	close_events()
+	race.begin_challenge(EventChallenge.rush())
+
+
+func _continue_result() -> void:
+	if race.challenge != null and race.challenge.has_next():
+		_result.hide()
+		get_tree().paused = false
+		race.advance_challenge()
+	else:
+		dismiss_result()
+
+
 func _retry_run() -> void:
 	_result.hide()
 	get_tree().paused = false
@@ -184,6 +219,9 @@ func _refresh() -> void:
 	if not _hud.visible:
 		return
 	_heading.text = race.current.title.to_upper()
+	if race.challenge != null:
+		var run: EventChallenge = race.challenge
+		_heading.text = ("%s %d/%d   ·   " % [run.title, run.leg + 1, run.legs.size()]) + _heading.text
 	if race.stage == race.Stage.COUNTDOWN:
 		var value: float = race.countdown
 		_clock.text = str(ceili(value))
@@ -194,8 +232,18 @@ func _refresh() -> void:
 	var status := "Checkpoint %d / %d" % [race.next_gate + 1, race.current.gates.size()]
 	if race.current.laps > 1:
 		status = "Lap %d / %d   ·   " % [race.lap, race.current.laps] + status
+		if race.turn_distance < 55.0:
+			status += "   /   Right turn %d m" % roundi(race.turn_distance)
 	if race.current.is_drift:
 		_clock.text = "%d pts   ×%d" % [roundi(race.drift.score), race.drift.multiplier]
+	if race.current.metric == "cargo":
+		_clock.text = "%d%% intact" % roundi(race.package_intact)
+	elif race.current.metric == "speed":
+		_clock.text = "%d km/h" % roundi(absf(race.drive.car.speed) * 3.6)
+		if is_finite(race.brake_cap):
+			status += "   /   Brakes %d°C peak" % roundi(race.peak_brake)
+	elif race.current.type == "DRAG" and race.drive.car.rpm > race.drive.car.rpm_limit - 600:
+		status += "   /   SHIFT" if race.drive.car.gearbox != RedlineCar.Gearbox.AUTOMATIC else ""
 	if race.ghost != null:
 		status += "   /   Best ghost"
 	elif race.drive.car.draft_factor > 0.08:
@@ -230,17 +278,34 @@ func _present_result() -> void:
 	var story: bool = not race.story_heat.is_empty()
 	if story:
 		record = "Story objective cleared" if race.story_goal_met() else "Try another run"
+	_retry.text = "Retry event"
 	_return.text = "Continue story" if story else "Return to free roam"
+	var run: EventChallenge = race.challenge
+	if run != null:
+		record = _challenge_result(run)
+	if story and is_finite(race.brake_cap):
+		record += "\nPeak brakes %d°C   /   Limit %d°C" % [race.peak_brake, race.brake_cap]
 	if race.earned_credits > 0:
 		record += "\n+%d credits" % race.earned_credits
 	_result_details.text = award + "\n" + record
 	race.drive.stop_feedback()
 	get_tree().set_deferred("paused", true)
 	_result.show()
-	if story and race.story_goal_met():
+	if (story and race.story_goal_met()) or (run != null and run.last_medal > 0):
 		_return.grab_focus()
 	else:
 		_retry.grab_focus()
+
+
+func _challenge_result(run: EventChallenge) -> String:
+	if run.legs.size() > 1:
+		_retry.text = "Restart Rush"
+	if run.has_next():
+		_return.text = "Start next event"
+		return "%d of %d stages cleared" % [run.leg + 1, run.legs.size()]
+	if run.complete():
+		return "%s complete   /   %s" % [run.title, run.reward_medal()]
+	return "Earn Bronze or better to clear this stage."
 
 
 func _label(parent: Node, content: String, size_px: int, tint: Color) -> Label:

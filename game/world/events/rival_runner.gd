@@ -40,7 +40,7 @@ func configure(course: CoastEvent, catalog: CarCatalog, target: float, pace: flo
 
 
 func _plan_line() -> void:
-	if _course.laps == 1 and _course.points[_course.gates[-1]].y < 12.0:
+	if _course.type in ["SPRINT", "DRAG"]:
 		return
 	_sector_times.resize(_course.gates[-1] + 1)
 	var speeds := PackedFloat32Array()

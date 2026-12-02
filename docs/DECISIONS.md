@@ -13,3 +13,5 @@
 | Ship the three-car Cinder Coast vertical slice at v0.1.0 | The release covers the proven garage, two story acts and ten events with the Ignition, Finch, and Rook. Additional vehicles and regions are expansion work. |
 | Keep closed-course timing dry unless the mission specifies conditions | Dynamic weather affects free roam. Personal-best comparisons use a consistent surface, and the story fog descent retains its authored conditions. |
 | Use the Compatibility renderer for the photo lens | The depth-based photo effect and weather work with both desktop exports. Profile on real GPU hardware when available. |
+| Continue v0.1.0 saves into Act 3 | The original completed step now leads directly into the Flats. Existing profile data retains its schema and the new decisions have separate keys. |
+| Add the roadster as the first Phase 8 car | The Aster Vesper extends the existing Blender and parts pipeline while the broader roster continues in smaller batches. |

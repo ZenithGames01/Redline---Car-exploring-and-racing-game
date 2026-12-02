@@ -37,7 +37,7 @@ func _run() -> void:
 func _check_road_support() -> bool:
 	var route: CoastRoute = _coast.route
 	var space := _coast.get_world_3d().direct_space_state
-	for index in range(5, route.points.size() - 2, 2):
+	for index in range(5, route.legacy_end - 2, 2):
 		for offset in [-4.0, 0.0, 4.0]:
 			var entry := route.points[index] + route.right_at(index) * float(offset)
 			var exit := route.points[index + 1] + route.right_at(index + 1) * float(offset)
@@ -102,7 +102,7 @@ func _drive_to_summit(goal: Vector3) -> void:
 	var max_height := 0.0
 	for step in range(120 * 134):
 		point_index = _advance_index(route, point_index)
-		var look := mini(point_index + 3, route.points.size() - 1)
+		var look := mini(point_index + 3, route.legacy_end)
 		_follow(route.points[look])
 		await physics_frame
 		max_height = maxf(max_height, _car.position.y)
