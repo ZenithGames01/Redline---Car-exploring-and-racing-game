@@ -24,6 +24,7 @@ var drift := DriftScore.new()
 var rival_pace := 1.0
 var rival_name := "Quay Runner"
 var story_heat: Dictionary = {}
+var challenge: EventChallenge
 var result_value := 0.0
 var earned_credits := 0
 var peak_brake := 22.0
@@ -86,24 +87,62 @@ func best_for(course: CoastEvent) -> float:
 func begin(index: int) -> bool:
 	if index < 0 or index >= courses.size():
 		return false
-	current = courses[index]
+	return begin_course(courses[index].id)
+
+
+func begin_course(course_id: String) -> bool:
+	var course := find_course(course_id)
+	if course == null:
+		return false
+	challenge = null
 	story_heat = {}
+	current = course
 	_reset_run()
 	return true
 
 
-func begin_story(heat: Dictionary) -> bool:
+func find_course(course_id: String) -> CoastEvent:
 	for course in courses:
-		if course.id == heat.get("course"):
-			current = course
-			story_heat = heat
-			_reset_run()
-			return true
-	return false
+		if course.id == course_id:
+			return course
+	return null
+
+
+func begin_story(heat: Dictionary) -> bool:
+	var course := find_course(heat.get("course", ""))
+	if course == null:
+		return false
+	challenge = null
+	current = course
+	story_heat = heat
+	_reset_run()
+	return true
+
+
+func begin_challenge(run: EventChallenge) -> bool:
+	if not begin_course(run.legs[0]):
+		return false
+	challenge = run
+	updated.emit()
+	return true
+
+
+func advance_challenge() -> void:
+	if stage != Stage.RESULT or challenge == null or not challenge.has_next():
+		return
+	challenge.leg += 1
+	current = find_course(challenge.legs[challenge.leg])
+	_reset_run()
 
 
 func retry() -> void:
-	if current != null:
+	if current == null:
+		return
+	if challenge != null and stage == Stage.RESULT:
+		var run := EventChallenge.rush() if challenge.legs.size() > 1 \
+			else EventChallenge.daily(int(challenge.id.trim_prefix("daily_")))
+		begin_challenge(run)
+	else:
 		_reset_run()
 
 
@@ -112,6 +151,7 @@ func leave() -> void:
 	var completed_story := stage == Stage.RESULT and was_story
 	stage = Stage.FREE
 	current = null
+	challenge = null
 	story_heat = {}
 	_clear_props()
 	drive.car.draft_factor = 0.0
@@ -307,7 +347,13 @@ func _finish() -> void:
 			new_best = records.register_score(current.id, car_id, roundi(result_value))
 		else:
 			new_best = records.register(current.id, car_id, elapsed, replay)
-		earned_credits = CampaignState.earn_medal(current.id, current.medal(result_value))
+		var medal := current.medal(result_value)
+		if challenge != null:
+			challenge.score(medal)
+			if challenge.complete():
+				earned_credits = CampaignState.earn_medal(challenge.id, challenge.reward_medal())
+		else:
+			earned_credits = CampaignState.earn_medal(current.id, medal)
 	if new_best:
 		result_saved = records.save_to() == OK
 	print_verbose("REDLINE event finished: " + current.id)

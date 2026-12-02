@@ -183,7 +183,8 @@ The release contains three cars, two story acts, and ten events. Rina’s radio 
 - [x] Extend the v0.1.0 story save through Act 3’s telemetry investigation, Act 4’s relay, and Act 5’s final race and closing drive.
 - [x] Add an ally choice in each inland act, two preparation routes, and workshop or Prototype endings.
 - [x] Add the Aster Vesper roadster, its Blender source and three LODs, a distinct engine mix, and two parts for rally and endurance.
-- [ ] Extend the roster toward 40 and build additional activities, including local challenge rotation and Redline Rush.
+- [x] Add the local Daily Challenge rotation and a three-event Redline Rush with one payout for the chain.
+- [ ] Extend the roster toward 40 and add the remaining precision and efficiency activities.
 - [ ] Balance the expanded catalog, tune event targets on physical hardware, and profile the larger world on a mid-range GPU.
 
 The shipped v0.1.0 tag remains on the original desktop slice. A completed release save opens Act 3’s briefing with the garage, records and notes intact. This expansion uses the existing versioned save and adds independent slots for the inland story choices.

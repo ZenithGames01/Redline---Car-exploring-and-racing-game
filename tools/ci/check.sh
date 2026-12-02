@@ -36,3 +36,5 @@ XDG_DATA_HOME="$test_data/campaign" run_godot --disable-render-loop --fixed-fps 
 XDG_DATA_HOME="$test_data/polish" run_godot --fixed-fps 120 --script "$repo_root/tests/polish_checks.gd"
 XDG_DATA_HOME="$test_data/phase8" run_godot --disable-render-loop --fixed-fps 120 \
   --script "$repo_root/tests/phase8_checks.gd"
+XDG_DATA_HOME="$test_data/challenges" run_godot --disable-render-loop --fixed-fps 120 \
+  --script "$repo_root/tests/challenge_checks.gd"

@@ -34,6 +34,8 @@ In free roam, press **J** or **D-pad Up** to choose from fifteen closed-course e
 
 Wait for **GO**, then cross the highlighted checkpoints in order. Tap **Space** or **A / Cross** to apply the rear handbrake. Results track time or drift points, medals, and personal bests for the current car. Press **T** or click the **left stick** during a run to restart. The pause menu also lets you leave an event and reopen the roads to traffic.
 
+Choose **Redline Rush** to link Tunnel Dash, Survey Speed Trap, and Relay Delivery. Earn a medal in each to keep going and collect a reward at the end. The **Daily Challenge** selects a new course at midnight UTC using a local rotation. It needs no account or network connection.
+
 Use `-- --coast-events` to open the event menu directly.
 
 ## Drive the Test Track
