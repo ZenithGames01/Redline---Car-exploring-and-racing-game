@@ -8,7 +8,6 @@ import struct
 
 
 ROOT = Path(__file__).resolve().parents[2] / "game/assets"
-CARS = ("ignition", "finch", "rook", "vesper")
 PARTS = ("wing_club", "wing_race", "splitter_road", "splitter_race")
 
 
@@ -95,8 +94,9 @@ def check_hardware(car):
 
 
 def main():
-    for car in CARS:
-        check_car(car)
+    catalog = json.loads((ROOT.parent / "data/catalog.json").read_text())
+    for car in catalog["cars"]:
+        check_car(car["id"])
     for part in PARTS:
         model = gltf_document(ROOT / f"parts/{part}.glb")
         if not any(node["name"] == f"part_aero_{part}" for node in model["nodes"]):

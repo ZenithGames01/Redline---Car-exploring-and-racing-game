@@ -217,3 +217,13 @@ The city scenery export uses the supplied skyline, trees, and props. Windows and
 The scripted Ignition crossed all eight slalom gates in 17.52 seconds, scored 97 in Dockside Parking, and scored 100 in the Eco Run in 30.7 seconds. The eco score uses throttle, simulated engine load, speed and time. It represents challenge points for REDLINE. Run `PATH="$PWD/.venv/bin:$PATH" bash tools/ci/check.sh` to exercise the expanded event roster and both world styles.
 
 The supplied-model preview also uses all 20 houses from the residential pack in Harbor City and cars from the vehicle pack for all four playable exteriors, moving traffic, and parked vehicles. The style checks cover the house placements, steering and wheel animation, and live style switching with the original car collision.
+
+## Phase 11 · Low Poly baseline and roster expansion
+
+- [x] Default to Low Poly on fresh profiles and when restoring defaults. Honor saved preferences.
+- [x] Add the Vela Lark AWD gravel wagon and Morrow Strata RWD grand tourer to Garage / Part Lab and every drive mode.
+- [x] Author Blender bodies with three LODs, paintable panels, aero sockets, wheel hardware and separate chassis hulls.
+- [x] Give each car its own engine loops, then verify the garage-to-track flow, compatible parts, and braking and acceleration.
+- [ ] Continue toward the larger roster and validate handling on physical hardware.
+
+The Lark has more suspension travel and grip on loose surfaces. The Strata has a supercharged engine and a longer final drive for paved routes. The new shells weigh in at 3,818 and 3,726 triangles at their closest LOD. Photorealistic presentation is planned separately.

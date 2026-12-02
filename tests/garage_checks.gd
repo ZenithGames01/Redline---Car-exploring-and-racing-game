@@ -15,7 +15,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var catalog_ok := _catalog.load_data()
-	_check("catalog loads all 3 cars and 40 parts", catalog_ok and _valid_catalog_count())
+	_check("catalog loads all six cars and 42 parts", catalog_ok and _valid_catalog_count())
 	if not catalog_ok:
 		quit(1)
 		return
@@ -47,7 +47,7 @@ func _catalog_checks() -> void:
 			var pi := CarCatalog.performance_index(stats, dyno["kw"])
 			if _catalog.incompatibility(car_id, installed) == "" and pi >= 100 and pi <= 999:
 				tried += 1
-	_check("dyno and PI handle the expanded catalog (%d compatible pairs)" % tried, tried == 167)
+	_check("dyno and PI handle the expanded catalog (%d compatible pairs)" % tried, tried == 251)
 	_check(
 		"front-drive car cannot fit belt-driven supercharger", not _catalog.fits("finch", "boost_blower")
 	)
@@ -147,10 +147,27 @@ func _track_checks() -> void:
 		"installed paint is visible on the drivable car",
 		car.get_node("Visual")._paint.albedo_color.is_equal_approx(Color("#5edbb4"))
 	)
+	await _check_new_car("lark", "Vela Lark", RedlineCar.Layout.ALL)
+	await _check_new_car("strata", "Morrow Strata", RedlineCar.Layout.REAR)
 	state.selected_car = prior_car
 	state.builds = previous
 	current_scene.queue_free()
 	await process_frame
+
+
+func _check_new_car(id: String, title: String, layout: int) -> void:
+	change_scene_to_file("res://garage/garage.tscn")
+	await scene_changed
+	current_scene._select_car(CarCatalog.CAR_IDS.find(id))
+	current_scene._drive()
+	await scene_changed
+	var track := current_scene
+	var car: RedlineCar = track.car
+	_check("%s launches from the garage with its color, drivetrain, and engine" % title,
+		track.car_name == title and car.drive_layout == layout
+		and car.get_node("Visual")._paint.albedo_color == Color(_catalog.cars[id]["paint"])
+		and track.sound._load.stream is AudioStreamWAV
+		and track.sound._coast.stream is AudioStreamWAV)
 
 
 func _acceleration_checks() -> void:
@@ -171,6 +188,8 @@ func _acceleration_checks() -> void:
 		"finch": {"Intake": "intake_runner", "Exhaust": "exhaust_race"},
 		"rook": {"Internals": "internals_forged", "Cams": "cams_race"},
 		"vesper": {"Intake": "intake_runner", "Exhaust": "exhaust_race"},
+		"lark": {"Internals": "internals_forged", "Cams": "cams_race"},
+		"strata": {"Intake": "intake_runner", "Exhaust": "exhaust_race"},
 	}
 	for car_id: String in CarCatalog.CAR_IDS:
 		var build: Dictionary = configurations[car_id].duplicate()
