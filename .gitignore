@@ -5,3 +5,6 @@ __pycache__/
 *.pyc
 *.blend[0-9]
 .DS_Store
+
+# Optional scenery supplied for private preview builds
+/game/assets/low_poly_supplied/

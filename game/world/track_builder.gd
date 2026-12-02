@@ -5,14 +5,17 @@ const SHOULDER := Color("#656266")
 const LINE := Color("#f6d69c")
 const RED := Color("#d84e42")
 const CONCRETE := Color("#777883")
+const GRASS := Color("#585748")
+const SCENERY := preload("res://world/coast/low_poly_scenery.gd")
 
 var brake_line: Node3D
+var scenery := SCENERY.new()
 
 var _materials: Dictionary[Color, StandardMaterial3D] = {}
 
 
 func _ready() -> void:
-	_ground("grass", Vector3(4400, 2, 4400), Vector3(0, -1.21, -920), Color("#585748"))
+	_ground("grass", Vector3(4400, 2, 4400), Vector3(0, -1.21, -920), GRASS)
 	_ground("asphalt", Vector3(25, 0.34, 2500), Vector3(0, -0.17, -1110), ASPHALT)
 	_ground("concrete", Vector3(132, 0.32, 142), Vector3(77, -0.16, -39), CONCRETE)
 	_ground("asphalt", Vector3(130, 0.34, 24), Vector3(69, -0.17, -137), ASPHALT)
@@ -23,6 +26,26 @@ func _ready() -> void:
 	_banked_turn()
 	_facility()
 	_horizon()
+	_scenery()
+	Preferences.changed.connect(_apply_style)
+	_apply_style()
+
+
+func _scenery() -> void:
+	scenery.load_pack()
+	for index in range(4):
+		var at := Vector3(-21.5, -0.21, 7.0 - 9.1 * index)
+		scenery.place(self, "fence", at, Vector3(6.8, 1.2, 0.22), PI * 0.5)
+	for index in range(6):
+		var at := Vector3(150.0 + float(index % 2) * 7.0, -0.21, 26.0 - 24.0 * index)
+		scenery.place(self, "tree", at, Vector3(4.0, 6.0, 4.0), index * 1.8)
+
+
+func _apply_style() -> void:
+	var low_poly: bool = Preferences.values.world_style == 1
+	scenery.set_enabled(low_poly)
+	_material(ASPHALT).albedo_color = Color("#48546a") if low_poly else ASPHALT
+	_material(GRASS).albedo_color = Color("#577857") if low_poly else GRASS
 
 
 func _runway_marks() -> void:

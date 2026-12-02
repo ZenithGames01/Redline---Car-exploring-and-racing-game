@@ -1,5 +1,6 @@
 extends Node3D
 
+const SCENERY := preload("res://world/coast/low_poly_scenery.gd")
 const INLAND := preload("res://world/coast/inland_land.gd")
 const GANTRY := preload("res://assets/coast/cargo_gantry.glb")
 const LAMP := preload("res://assets/coast/street_lamp.glb")
@@ -12,6 +13,8 @@ const BLOCK_CENTERS := [1.0, -97.0, -195.0, -291.0]
 
 var route: CoastRoute
 var kit := CoastKit.new()
+var scenery := SCENERY.new()
+var _water: StandardMaterial3D
 var _noise := FastNoiseLite.new()
 var _details: Dictionary[Vector2i, Node3D] = {}
 var _origin := Vector2i(65536, 65536)
@@ -23,6 +26,7 @@ var _lamps: Array[OmniLight3D] = []
 
 func build(region: CoastRoute) -> void:
 	route = region
+	scenery.load_pack()
 	_noise.seed = 893111
 	_noise.frequency = 0.009
 	_build_water()
@@ -37,6 +41,18 @@ func build(region: CoastRoute) -> void:
 	INLAND.new().build(self, route, kit)
 	_build_sites()
 	_batch_details()
+	Preferences.changed.connect(_apply_style)
+	_apply_style()
+
+
+func _apply_style() -> void:
+	var low_poly: bool = Preferences.values.world_style == 1
+	scenery.set_enabled(low_poly)
+	_water.albedo_color = Color("#4083a5") if low_poly else WATER
+	kit.material(INLAND.FOREST).albedo_color = Color("#4f765d") if low_poly \
+		else INLAND.FOREST
+	kit.material(INLAND.SALT).albedo_color = Color("#dec3a9") if low_poly \
+		else INLAND.SALT
 
 
 func _build_water() -> void:
@@ -47,11 +63,11 @@ func _build_water() -> void:
 	var water := kit.block(
 		self, Vector3(2300, 0.05, 2700), Vector3(-500, -5.5, -702), WATER
 	)
-	var shore := StandardMaterial3D.new()
-	shore.albedo_color = WATER
-	shore.roughness = 0.31
-	shore.metallic = 0.43
-	water.material_override = shore
+	_water = StandardMaterial3D.new()
+	_water.albedo_color = WATER
+	_water.roughness = 0.31
+	_water.metallic = 0.43
+	water.material_override = _water
 	kit.solid(self, Vector3(1, 0.92, 439), Vector3(-119, 0.27, -155), Color("#9ba8ac"))
 
 
@@ -66,6 +82,7 @@ func _build_city() -> void:
 			for index in range(3):
 				_build_lot(side, row, index, z)
 		_warehouses(z, row)
+		_city_props(z)
 	_build_docks()
 
 
@@ -78,10 +95,16 @@ func _build_lot(side: int, row: int, index: int, z: float) -> void:
 	var depth := rng.randf_range(22.0, 37.0)
 	var colors := [Color("#3e4e62"), Color("#685853"), Color("#6c7e87"), Color("#777476")]
 	var paint: Color = colors[rng.randi_range(0, colors.size() - 1)]
-	kit.solid(self, Vector3(width, height, depth), center, paint)
-	kit.block(self, Vector3(width + 0.34, 0.35, depth + 0.45),
+	var bounds := Vector3(width, height, depth)
+	var building := kit.solid(self, bounds, center, paint)
+	var classic_facade := Node3D.new()
+	_detail_cell(center).add_child(classic_facade)
+	kit.block(classic_facade, Vector3(width + 0.34, 0.35, depth + 0.45),
 		center + Vector3.UP * height * 0.5, paint.lightened(0.24))
-	var detail := _detail_cell(center)
+	var mark := "harbor_tower" if (index + row) % 2 == 0 else "quay_tower"
+	if scenery.place(building, mark, Vector3.DOWN * height * 0.5, bounds, 0.0, building.get_child(0)):
+		scenery.track(classic_facade, false)
+	var detail := classic_facade
 	for floor_index in range(1, floori(height / 4.0)):
 		var dark := Color("#2a3544").lerp(Color("#eeb677"), rng.randf_range(0.0, 0.48))
 		for facing in SIDES:
@@ -97,14 +120,29 @@ func _build_lot(side: int, row: int, index: int, z: float) -> void:
 
 func _warehouses(z: float, row: int) -> void:
 	var paint := Color("#475f65")
-	kit.solid(self, Vector3(14, 6, 40), Vector3(112, 3, z), paint)
-	kit.block(self, Vector3(15, 0.2, 41), Vector3(112, 6.12, z), paint.lightened(0.38))
-	var props := _detail_cell(Vector3(106, 0, z))
+	var building := kit.solid(self, Vector3(14, 6, 40), Vector3(112, 3, z), paint)
+	var props := Node3D.new()
+	_detail_cell(Vector3(106, 0, z)).add_child(props)
+	kit.block(props, Vector3(15, 0.2, 41), Vector3(112, 6.12, z), paint.lightened(0.38))
+	var kind := "warehouse" if row % 2 == 0 else "market"
+	if scenery.place(building, kind, Vector3.DOWN * 3.0, Vector3(40, 6, 14),
+			PI * 0.5, building.get_child(0)):
+		scenery.track(props, false)
 	for index in range(4):
 		var at := Vector3(105, 1.55, z - 13.0 + index * 8.2)
 		kit.block(props, Vector3(0.2, 2.9, 4.5), at, Color("#242f39"))
 	var lamp_point := Vector3(9 if row % 2 == 0 else -9, 0, z + 35.0)
 	_lamp(_detail_cell(lamp_point), lamp_point)
+
+
+func _city_props(z: float) -> void:
+	for side: int in SIDES:
+		var heading := PI * 0.5 * side
+		var at := Vector3(side * 12.1, 0.16, z + 22.5)
+		var props := _detail_cell(at)
+		scenery.place(props, "bench", at, Vector3(2.2, 0.84, 0.72), heading)
+		var fence := at + Vector3(0, 0, -8.6)
+		scenery.place(props, "fence", fence, Vector3(5.0, 1.1, 0.2), heading)
 
 
 func _build_docks() -> void:
@@ -126,6 +164,9 @@ func _build_docks() -> void:
 			for rib in range(1, 6):
 				kit.block(detail, Vector3(0.07, 2.86, 0.09),
 					at + Vector3(2.06, 0, -3.9 + rib * 1.23), tint.lightened(0.24))
+		for stack in range(3):
+			var at := Vector3(-128.0 - stack * 2.4, -0.191, z + 3.4)
+			scenery.place(detail, "crate", at, Vector3(1.8, 1.1, 1.8), stack * 0.47)
 		_crane(z - 12.0)
 
 
@@ -181,8 +222,12 @@ func _terrain_surface(x: float, z: float) -> float:
 func _tree_at(parent: Node3D, at: Vector3, random: RandomNumberGenerator) -> void:
 	var height := random.randf_range(2.7, 7.1)
 	var foliage := Color("#314a44").lightened(float(random.randi_range(0, 5)) * 0.038)
-	kit.block(parent, Vector3(0.17, height * 0.65, 0.17),
+	var alternate := scenery.place(parent, "tree", at, Vector3(height * 0.46, height, height * 0.46),
+		fposmod(at.x + at.z, TAU))
+	var trunk := kit.block(parent, Vector3(0.17, height * 0.65, 0.17),
 		at + Vector3.UP * height * 0.20, Color("#58493d"))
+	if alternate != null:
+		trunk.set_meta("standard_tree", true)
 	for layer in range(2):
 		var branch := MeshInstance3D.new()
 		branch.mesh = _tree
@@ -335,25 +380,47 @@ func _batch_details() -> void:
 	finish.vertex_color_use_as_albedo = true
 	finish.roughness = 0.87
 	for detail in _details.values():
-		var trunks_and_trim: Array[MeshInstance3D] = []
-		var branches: Array[MeshInstance3D] = []
-		for item in detail.get_children():
-			if item is MeshInstance3D:
-				if item.mesh is BoxMesh:
-					trunks_and_trim.append(item)
-				elif item.mesh == _tree:
-					branches.append(item)
-		_attach_batch(detail, cube, finish, trunks_and_trim)
-		_attach_batch(detail, _tree, finish, branches)
+		_batch_cell(detail, cube, finish)
+		for child in detail.get_children():
+			if child is Node3D and not child is MeshInstance3D and not child is MultiMeshInstance3D:
+				_batch_cell(child, cube, finish)
+
+
+func _batch_cell(group: Node3D, cube: BoxMesh, finish: StandardMaterial3D) -> void:
+	var trim: Array[MeshInstance3D] = []
+	var trunks: Array[MeshInstance3D] = []
+	var branches: Array[MeshInstance3D] = []
+	var low_poly_trees: Array[MeshInstance3D] = []
+	var tree: Mesh = scenery.meshes.get("tree")
+	for item in group.get_children():
+		if not item is MeshInstance3D:
+			continue
+		if item.mesh is BoxMesh:
+			if item.has_meta("standard_tree"):
+				trunks.append(item)
+			else:
+				trim.append(item)
+		elif item.mesh == _tree:
+			branches.append(item)
+		elif item.mesh == tree:
+			low_poly_trees.append(item)
+	_attach_batch(group, cube, finish, trim)
+	var foliage := _attach_batch(group, _tree, finish, branches)
+	if not low_poly_trees.is_empty():
+		var bark := _attach_batch(group, cube, finish, trunks)
+		var replacement := _attach_batch(group, tree, null, low_poly_trees)
+		scenery.track(foliage, false)
+		scenery.track(bark, false)
+		scenery.track(replacement, true)
 
 
 func _attach_batch(parent: Node3D, shape: Mesh, finish: StandardMaterial3D,
-		objects: Array[MeshInstance3D]) -> void:
+		objects: Array[MeshInstance3D]) -> MultiMeshInstance3D:
 	if objects.is_empty():
-		return
+		return null
 	var transforms := MultiMesh.new()
 	transforms.transform_format = MultiMesh.TRANSFORM_3D
-	transforms.use_colors = true
+	transforms.use_colors = finish != null
 	transforms.mesh = shape
 	transforms.instance_count = objects.size()
 	for index in range(objects.size()):
@@ -362,12 +429,16 @@ func _attach_batch(parent: Node3D, shape: Mesh, finish: StandardMaterial3D,
 		if item.mesh is BoxMesh:
 			original.basis = original.basis.scaled(item.mesh.size)
 		transforms.set_instance_transform(index, original)
-		transforms.set_instance_color(index, item.material_override.albedo_color)
+		if finish != null:
+			transforms.set_instance_color(index, item.material_override.albedo_color)
+		else:
+			scenery.forget(item)
 		item.free()
 	var batch := MultiMeshInstance3D.new()
 	batch.multimesh = transforms
 	batch.material_override = finish
 	parent.add_child(batch)
+	return batch
 
 
 func _detail_cell(at: Vector3) -> Node3D:

@@ -1,11 +1,11 @@
 extends RefCounted
 
 
-func apply(hour: float, sun: DirectionalLight3D, atmosphere: Environment) -> void:
+func apply(hour: float, sun: DirectionalLight3D, atmosphere: Environment,
+		sky: ProceduralSkyMaterial) -> void:
 	var arc := sin((hour - 6.0) * TAU / 24.0)
 	var daylight := smoothstep(-0.18, 0.26, arc)
 	var noon := smoothstep(0.13, 0.8, arc)
-	var sky := atmosphere.sky.sky_material as ProceduralSkyMaterial
 	var sky_color := Color("#18253f").lerp(Color("#627b9d"), daylight)
 	sky.sky_top_color = sky_color.lerp(Color("#527cab"), noon)
 	var horizon := Color("#394967").lerp(Color("#d89a78"), daylight)
