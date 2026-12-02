@@ -10,6 +10,7 @@ var speed := 0.0
 var pace := 8.0
 var progress := 0.0
 var route: Curve3D
+var _standard: Node3D
 
 
 func configure(kit: CoastKit, tint: Color, offset: float, preferred_speed: float) -> void:
@@ -34,8 +35,10 @@ func configure(kit: CoastKit, tint: Color, offset: float, preferred_speed: float
 	collision.position.y = 0.60
 	collision.shape = body
 	add_child(collision)
-	kit.block(self, Vector3(1.75, 0.57, 3.84), Vector3(0, 0.52, 0), tint)
-	kit.block(self, Vector3(1.39, 0.59, 2.02), Vector3(0, 1.05, 0.19), Color("#293743"))
+	_standard = Node3D.new()
+	add_child(_standard)
+	kit.block(_standard, Vector3(1.75, 0.57, 3.84), Vector3(0, 0.52, 0), tint)
+	kit.block(_standard, Vector3(1.39, 0.59, 2.02), Vector3(0, 1.05, 0.19), Color("#293743"))
 	for side in [-1, 1]:
 		for axle in [-1, 1]:
 			var wheel := CylinderMesh.new()
@@ -48,8 +51,9 @@ func configure(kit: CoastKit, tint: Color, offset: float, preferred_speed: float
 			model.material_override = kit.material(Color("#222733"))
 			model.position = Vector3(side * 0.80, 0.31, axle * 1.23)
 			model.rotation.z = PI * 0.5
-			add_child(model)
-		kit.block(self, Vector3(0.34, 0.12, 0.03), Vector3(side * 0.56, 0.56, 1.92), Color("#ff5d4e"))
+			_standard.add_child(model)
+		kit.block(_standard, Vector3(0.34, 0.12, 0.03),
+			Vector3(side * 0.56, 0.56, 1.92), Color("#ff5d4e"))
 	_move()
 
 

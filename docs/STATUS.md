@@ -202,7 +202,7 @@ The shipped v0.1.0 tag remains on the original desktop slice. A completed releas
 - [ ] Confirm redistribution provenance for the supplied scenery before adding those files to the public repository.
 - [ ] Continue expansion and device playtesting before assembling a wider release candidate.
 
-The supplied-model preview keeps the existing fictional car roster. The archive’s vehicles and ordinary houses were left out of the scenery export. Windows and Linux preview builds carry the supplied scenery. Source builds use a procedural palette if the optional pack is absent.
+The city scenery export uses the supplied skyline, trees, and props. Windows and Linux preview builds carry the supplied scenery. Source builds use a procedural palette if the optional pack is absent.
 
 
 ## Phase 10 · Precision and efficiency events
@@ -215,3 +215,5 @@ The supplied-model preview keeps the existing fictional car roster. The archive�
 - [ ] Tune medal thresholds across vehicles with a hands-on playtest.
 
 The scripted Ignition crossed all eight slalom gates in 17.52 seconds, scored 97 in Dockside Parking, and scored 100 in the Eco Run in 30.7 seconds. The eco score uses throttle, simulated engine load, speed and time. It represents challenge points for REDLINE. Run `PATH="$PWD/.venv/bin:$PATH" bash tools/ci/check.sh` to exercise the expanded event roster and both world styles.
+
+The supplied-model preview also uses all 20 houses from the residential pack in Harbor City and cars from the vehicle pack for all four playable exteriors, moving traffic, and parked vehicles. The style checks cover the house placements, steering and wheel animation, and live style switching with the original car collision.

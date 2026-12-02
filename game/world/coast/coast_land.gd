@@ -15,6 +15,8 @@ var route: CoastRoute
 var kit := CoastKit.new()
 var scenery := SCENERY.new()
 var _water: StandardMaterial3D
+var _next_house := 1
+var _next_parked_car := 4
 var _noise := FastNoiseLite.new()
 var _details: Dictionary[Vector2i, Node3D] = {}
 var _origin := Vector2i(65536, 65536)
@@ -90,6 +92,12 @@ func _build_lot(side: int, row: int, index: int, z: float) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 512 + row * 51 + (side + 1) * 300 + index * 19
 	var height := rng.randf_range(7.0, 38.0)
+	var mark := "harbor_tower" if (index + row) % 2 == 0 else "quay_tower"
+	var low_poly_height := height
+	if (index > 0 or row >= 2) and scenery.meshes.has("house_%d" % _next_house):
+		mark = "house_%d" % _next_house
+		_next_house += 1
+		low_poly_height = clampf(height * 0.53, 7.5, 14.0)
 	var center := Vector3(side * (26 + index * 22), height * 0.5, z - 7)
 	var width := 17.0
 	var depth := rng.randf_range(22.0, 37.0)
@@ -101,8 +109,10 @@ func _build_lot(side: int, row: int, index: int, z: float) -> void:
 	_detail_cell(center).add_child(classic_facade)
 	kit.block(classic_facade, Vector3(width + 0.34, 0.35, depth + 0.45),
 		center + Vector3.UP * height * 0.5, paint.lightened(0.24))
-	var mark := "harbor_tower" if (index + row) % 2 == 0 else "quay_tower"
-	if scenery.place(building, mark, Vector3.DOWN * height * 0.5, bounds, 0.0, building.get_child(0)):
+	var house_yaw := PI if mark.begins_with("house_") and side > 0 else 0.0
+	var styled_bounds := Vector3(width, low_poly_height, depth)
+	if scenery.place(building, mark, Vector3.DOWN * height * 0.5,
+			styled_bounds, house_yaw, building.get_child(0)):
 		scenery.track(classic_facade, false)
 	var detail := classic_facade
 	for floor_index in range(1, floori(height / 4.0)):
@@ -143,6 +153,11 @@ func _city_props(z: float) -> void:
 		scenery.place(props, "bench", at, Vector3(2.2, 0.84, 0.72), heading)
 		var fence := at + Vector3(0, 0, -8.6)
 		scenery.place(props, "fence", fence, Vector3(5.0, 1.1, 0.2), heading)
+		for shift in [-3.7, 3.7]:
+			var parked := Vector3(side * 82.0, 0.162, z + 20.0 + shift)
+			scenery.place(_detail_cell(parked), "street_%d" % _next_parked_car,
+				parked, Vector3(1.96, 1.53, 4.5), 0.0 if side > 0 else PI)
+			_next_parked_car = 4 + posmod(_next_parked_car - 3, 10)
 
 
 func _build_docks() -> void:
