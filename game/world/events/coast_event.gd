@@ -49,7 +49,18 @@ const COURSES := [
 		"loop": [CoastRoute.LOOP_SOUTHWEST, CoastRoute.LOOP_NORTHEAST],
 		"elevation": CoastRoute.LOOP_HEIGHT, "laps": 3,
 		"targets": [148.0, 195.0, 232.0], "rival": 173.0},
+	{"id": "harbor_slalom", "title": "Quay Slalom", "type": "PRECISION",
+		"line": [Vector2(96, 22), Vector2(96, -156)], "slalom": true,
+		"targets": [22.0, 29.0, 39.0]},
+	{"id": "dock_parking", "title": "Dockside Parking", "type": "PRECISION", "metric": "parking",
+		"line": [Vector2(-96, 17), Vector2(-96, -71)], "targets": [95.0, 87.0, 72.0]},
+	{"id": "salt_economy", "title": "Salt Flats Eco Run", "type": "EFFICIENCY", "metric": "economy",
+		"start": -1945.0, "gates": [-2080.0, -2210.0, -2375.0], "targets": [88.0, 75.0, 60.0]},
 ]
+
+const PARKING_SIZE := Vector2(3.4, 7.0)
+const ECO_LIMIT := 65.0
+const ECO_BUDGET := 43.0
 
 var id: String
 var title: String
@@ -59,6 +70,8 @@ var distances := PackedFloat32Array()
 var start: int
 var start_pose: Transform3D
 var gates := PackedInt32Array()
+var gate_offsets := PackedFloat32Array()
+var slalom := false
 var turns := PackedInt32Array()
 var targets := PackedFloat32Array()
 var laps := 1
@@ -81,6 +94,7 @@ func _init(region: CoastRoute, catalog_index: int) -> void:
 	has_rival = rival_seconds > 0.0
 	is_drift = type == "DRIFT"
 	metric = row.get("metric", "")
+	slalom = row.get("slalom", false)
 	weather = row.get("weather", 1)
 	elevation = row.get("elevation", -0.013)
 	targets = PackedFloat32Array(row["targets"])
@@ -90,6 +104,12 @@ func _init(region: CoastRoute, catalog_index: int) -> void:
 		_build_line(row["line"][0], row["line"][1])
 	else:
 		_build_region(region, row)
+
+	gate_offsets.resize(gates.size())
+	if slalom:
+		half_width = 1.95
+		for index in range(gate_offsets.size()):
+			gate_offsets[index] = 2.1 if index % 2 == 0 else -2.1
 
 	var grip_side := 2.05 if has_rival else 0.0
 	start_pose = Transform3D(Basis.looking_at(forward_at(start)),
@@ -117,8 +137,13 @@ func _build_line(a: Vector2, b: Vector2) -> void:
 	half_width = 5.65
 	_line(a, b)
 	_measure()
-	for step in range(1, 5):
-		gates.append(roundi(step * (points.size() - 1) / 4.0))
+	var count := 8 if slalom else 4
+	if metric == "parking":
+		gates.append(roundi((points.size() - 1) * 0.30))
+		gates.append(roundi((points.size() - 1) * 0.71))
+	else:
+		for step in range(1, count + 1):
+			gates.append(roundi(step * (points.size() - 1) / float(count)))
 
 
 func _build_loop(corner: Vector2, opposite: Vector2) -> void:
@@ -187,7 +212,7 @@ func right_at(index: int) -> Vector3:
 
 
 func lap_metres() -> float:
-	return distances[gates[-1]] - distances[start]
+	return distances[finish_point()] - distances[start]
 
 
 func length_metres() -> float:
@@ -208,11 +233,27 @@ func metric_text(value: float) -> String:
 			return "%d km/h" % roundi(value)
 		"cargo":
 			return "%d%% intact" % roundi(value)
+		"parking", "economy":
+			return "%d / 100" % roundi(value)
 	return "%d pts" % roundi(value) if is_drift else time_text(value)
 
 
+func gate_center(index: int) -> Vector3:
+	return points[gates[index]] + right_at(gates[index]) * gate_offsets[index]
+
+
+func finish_point() -> int:
+	return points.size() - 1 if metric == "parking" else gates[-1]
+
+
+func parking_pose() -> Transform3D:
+	var last := finish_point()
+	return Transform3D(Basis.looking_at(forward_at(last)),
+		points[last] + right_at(last) * 1.8)
+
+
 func crosses(index: int, from: Vector3, to: Vector3) -> bool:
-	var center := points[gates[index]]
+	var center := gate_center(index)
 	var forward := forward_at(gates[index]).slide(Vector3.UP).normalized()
 	var before := (from - center).dot(forward)
 	var after := (to - center).dot(forward)

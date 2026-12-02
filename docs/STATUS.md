@@ -184,7 +184,7 @@ The release contains three cars, two story acts, and ten events. Rina’s radio 
 - [x] Add an ally choice in each inland act, two preparation routes, and workshop or Prototype endings.
 - [x] Add the Aster Vesper roadster, its Blender source and three LODs, a distinct engine mix, and two parts for rally and endurance.
 - [x] Add the local Daily Challenge rotation and a three-event Redline Rush with one payout for the chain.
-- [ ] Extend the roster toward 40 and add the remaining precision and efficiency activities.
+- [ ] Extend the roster toward 40. Precision and efficiency activities continue in Phase 10.
 - [ ] Balance the expanded catalog, tune event targets on physical hardware, and profile the larger world on a mid-range GPU.
 
 The shipped v0.1.0 tag remains on the original desktop slice. A completed release save opens Act 3’s briefing with the garage, records and notes intact. This expansion uses the existing versioned save and adds independent slots for the inland story choices.
@@ -203,3 +203,15 @@ The shipped v0.1.0 tag remains on the original desktop slice. A completed releas
 - [ ] Continue expansion and device playtesting before assembling a wider release candidate.
 
 The supplied-model preview keeps the existing fictional car roster. The archive’s vehicles and ordinary houses were left out of the scenery export. Windows and Linux preview builds carry the supplied scenery. Source builds use a procedural palette if the optional pack is absent.
+
+
+## Phase 10 · Precision and efficiency events
+
+- [x] Add Quay Slalom with eight alternating gates and timed medals.
+- [x] Add Dockside Parking with an approach, an outlined bay, centering and alignment scoring, and a 1.5-second stop.
+- [x] Add Salt Flats Eco Run with a 65 km/h limit, a 43-second allowance, and penalties for energy use, speeding, leaving the tarmac, and overtime.
+- [x] Add all three to Coast Events, and save scored personal bests per car.
+- [x] Drive the three challenges in Standard and Low Poly and test the scored results.
+- [ ] Tune medal thresholds across vehicles with a hands-on playtest.
+
+The scripted Ignition crossed all eight slalom gates in 17.52 seconds, scored 97 in Dockside Parking, and scored 100 in the Eco Run in 30.7 seconds. The eco score uses throttle, simulated engine load, speed and time. It represents challenge points for REDLINE. Run `PATH="$PWD/.venv/bin:$PATH" bash tools/ci/check.sh` to exercise the expanded event roster and both world styles.

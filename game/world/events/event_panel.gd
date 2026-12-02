@@ -225,7 +225,7 @@ func _refresh() -> void:
 	if race.stage == race.Stage.COUNTDOWN:
 		var value: float = race.countdown
 		_clock.text = str(ceili(value))
-		_status.text = "Space / A handbrake" if race.current.is_drift else "Hold for the start"
+		_status.text = _start_prompt()
 		_status.add_theme_color_override("font_color", MUTED)
 		return
 	_clock.text = "GO" if race.elapsed < 0.55 else CoastEvent.time_text(race.elapsed)
@@ -236,7 +236,19 @@ func _refresh() -> void:
 			status += "   /   Right turn %d m" % roundi(race.turn_distance)
 	if race.current.is_drift:
 		_clock.text = "%d pts   ×%d" % [roundi(race.drift.score), race.drift.multiplier]
-	if race.current.metric == "cargo":
+	if race.current.metric == "parking" and race.next_gate == race.current.gates.size():
+		status = "Stop inside the bay, facing forward"
+		_clock.text = "PARK"
+		if race.precision.parking_hold > 0.0:
+			_clock.text = "%.1f s" % maxf(0.0, PrecisionRun.PARKING_HOLD - race.precision.parking_hold)
+			status = "Hold still"
+	elif race.current.metric == "economy":
+		_clock.text = "%d / 100" % floori(race.precision.economy(race.elapsed))
+		status += "   /   %d km/h limit   /   %.0f s left" % [
+			CoastEvent.ECO_LIMIT, maxf(0.0, CoastEvent.ECO_BUDGET - race.elapsed)]
+		if absf(race.drive.car.speed) * 3.6 > CoastEvent.ECO_LIMIT + 1.0:
+			status = "Above the %d km/h limit" % CoastEvent.ECO_LIMIT
+	elif race.current.metric == "cargo":
 		_clock.text = "%d%% intact" % roundi(race.package_intact)
 	elif race.current.metric == "speed":
 		_clock.text = "%d km/h" % roundi(absf(race.drive.car.speed) * 3.6)
@@ -256,6 +268,19 @@ func _refresh() -> void:
 	else:
 		_status.add_theme_color_override("font_color", MUTED)
 	_status.text = status
+
+
+func _start_prompt() -> String:
+	if race.current.is_drift:
+		return "Space / A handbrake"
+	if race.current.slalom:
+		return "Follow the alternating gates"
+	match race.current.metric:
+		"parking":
+			return "Cross both gates and stop in the marked bay"
+		"economy":
+			return "Use gentle throttle and stay below 65 km/h"
+	return "Hold for the start"
 
 
 func _present_result() -> void:
@@ -287,6 +312,10 @@ func _present_result() -> void:
 		record += "\nPeak brakes %d°C   /   Limit %d°C" % [race.peak_brake, race.brake_cap]
 	if race.earned_credits > 0:
 		record += "\n+%d credits" % race.earned_credits
+	if course.metric == "economy":
+		var run_stats: PrecisionRun = race.precision
+		record += "\nPoints lost   Energy %.1f   /   Time %.1f   /   Route %.1f" % [
+			run_stats.use_penalty(), run_stats.delay_penalty(seconds), run_stats.route_penalty()]
 	_result_details.text = award + "\n" + record
 	race.drive.stop_feedback()
 	get_tree().set_deferred("paused", true)
