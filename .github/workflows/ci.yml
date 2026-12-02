@@ -15,6 +15,7 @@ on:
       - feature/vertical-slice
       - feature/full-campaign
       - feature/low-poly
+      - feature/precision-events
 
 permissions:
   contents: read

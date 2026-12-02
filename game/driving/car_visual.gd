@@ -3,6 +3,7 @@ extends Node3D
 const INTERIOR_MASK := 1 << 18
 const EXTERIOR_MASK := 1 << 19
 
+const SCENERY := preload("res://world/coast/low_poly_scenery.gd")
 const MODEL_ROOT := "res://assets/vehicles"
 const PART_ROOT := "res://assets/parts"
 const LOD_DISTANCES := Vector2(32.0, 66.0)
@@ -14,6 +15,7 @@ const WING_VARIANTS := {"club": "wing_club", "race": "wing_race"}
 const LIP_VARIANTS := {"lip": "splitter_road", "race": "splitter_race"}
 
 var _car: RedlineCar
+var _preferences: Node
 var _shell: Node3D
 var _levels: Array[Node3D] = []
 var _sockets: Array[Node3D] = []
@@ -36,10 +38,14 @@ var _rim_faces: Array[Node3D] = []
 var _treads: Array[MeshInstance3D] = []
 var _collision_hull: ConvexPolygonShape3D
 var _collision_pose := Transform3D.IDENTITY
+var _street_meshes: Dictionary[String, Mesh] = {}
+var _street_body: MeshInstance3D
+var _street_wheels: Array[MeshInstance3D] = []
 
 
 func _ready() -> void:
 	_car = get_parent() as RedlineCar
+	_preferences = get_node("/root/Preferences")
 	_shell = Node3D.new()
 	_shell.rotation.y = PI
 	_shell.position.y = -0.72
@@ -57,7 +63,9 @@ func _ready() -> void:
 		hub.add_child(spindle)
 		_hubs.append(hub)
 		_spindles.append(spindle)
+	_street_meshes = SCENERY.load_meshes(SCENERY.VEHICLES)
 	_load_model("ignition")
+	_preferences.changed.connect(_apply_style)
 
 
 func _process(_delta: float) -> void:
@@ -153,6 +161,47 @@ func _load_model(id: String) -> void:
 	_attach_socket(_rear_wing, main_shell, "socket_rear_wing")
 	_attach_socket(_front_lip, main_shell, "socket_front_splitter")
 	_lod = 0
+	_build_street_car(id)
+	_apply_style()
+
+
+func _build_street_car(id: String) -> void:
+	if _street_body != null:
+		_remove_model(_street_body)
+		_street_body = null
+	for wheel in _street_wheels:
+		_remove_model(wheel)
+	_street_wheels.clear()
+	if not _street_meshes.has(id):
+		return
+	_street_body = _street_piece(self, id)
+	_street_body.position.y = -0.70
+	_street_body.layers = EXTERIOR_MASK
+	for index in range(CORNERS.size()):
+		var key := "%s_wheel_%s" % [id, CORNERS[index]]
+		if _street_meshes.has(key):
+			_street_wheels.append(_street_piece(_spindles[index], key))
+
+
+func _street_piece(parent: Node3D, key: String) -> MeshInstance3D:
+	var item := MeshInstance3D.new()
+	item.name = "LowPoly_" + key
+	item.mesh = _street_meshes[key]
+	parent.add_child(item)
+	return item
+
+
+func _apply_style() -> void:
+	var use_street: bool = _street_body != null and _preferences.values.world_style == 1
+	for index in range(_levels.size()):
+		_levels[index].visible = index == _lod and not use_street
+	if _street_body != null:
+		_street_body.visible = use_street
+	var alternate_wheels := _street_wheels.size() == CORNERS.size() and use_street
+	for index in range(_wheel_meshes.size()):
+		_wheel_meshes[index].visible = not alternate_wheels
+	for wheel in _street_wheels:
+		wheel.visible = alternate_wheels
 
 
 func _load_hardware(id: String) -> void:
@@ -247,9 +296,8 @@ func _update_lod() -> void:
 	elif distance >= LOD_DISTANCES.x:
 		target = 1
 	if target != _lod:
-		_levels[_lod].hide()
-		_levels[target].show()
 		_lod = target
+		_apply_style()
 
 
 func _part_box(parent: Node3D, size: Vector3, at: Vector3, material: Material) -> void:

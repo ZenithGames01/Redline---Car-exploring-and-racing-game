@@ -40,6 +40,8 @@ func _ready() -> void:
 		var tint: Color = [Color("#b26d41"), Color("#6b8d9b"), Color("#877798"), Color("#d0c5a6")][index]
 		driver.configure(land.kit, tint, 55.0 + index * 173.0, 7.2 + float(index) * 0.95)
 		add_child(driver)
+		land.scenery.place(driver, "street_%d" % index, Vector3.ZERO,
+			Vector3(1.79, 1.38, 3.86), 0.0, driver._standard)
 		_traffic.append(driver)
 	_daylight = ATMOSPHERE.new()
 	_sun = $CoastSun

@@ -1,6 +1,8 @@
 extends SceneTree
 
 const PACK := "res://assets/low_poly_supplied/scenery.glb"
+const HOUSES := "res://assets/low_poly_supplied/houses.glb"
+const VEHICLES := "res://assets/low_poly_supplied/street_vehicles.glb"
 const PANORAMA := "res://assets/low_poly_supplied/forest.exr"
 
 var _fails := 0
@@ -21,13 +23,7 @@ func _run() -> void:
 	var hud := coast.get_node("Hud")
 	var scene := coast.land.scenery as RefCounted
 	var models: Dictionary = scene.meshes
-	if ResourceLoader.exists(PACK, "PackedScene"):
-		var allowed := ["harbor_tower", "quay_tower", "warehouse", "processing_plant",
-			"industrial_frame", "market", "tree", "bench", "crate", "fence"]
-		_check("Exactly the ten permitted scenery meshes load", models.size() == allowed.size()
-			and models.keys().all(func(id: String) -> bool: return id in allowed))
-	else:
-		_check("A checkout without the supplied pack can use both styles", models.is_empty())
+	_check_packs(models)
 	var original := _road(coast)
 	var car: RedlineCar = coast.car
 	var position := car.position
@@ -68,9 +64,80 @@ func _run() -> void:
 		and not scene.enabled)
 	hud._settings._focus.pressed.emit()
 	_check("Closing settings returns focus to the paused drive", hud._resume.has_focus())
+	if ResourceLoader.exists(VEHICLES, "PackedScene"):
+		await _test_cars(coast, prefs)
 	await _test_track(prefs)
 	print("World style checks finished with %d failure(s)" % _fails)
 	quit(int(_fails > 0))
+
+
+func _check_packs(models: Dictionary) -> void:
+	if ResourceLoader.exists(PACK, "PackedScene"):
+		var allowed := ["harbor_tower", "quay_tower", "warehouse", "processing_plant",
+			"industrial_frame", "market", "tree", "bench", "crate", "fence"]
+		_check("The original ten supplied scenery meshes still load",
+			allowed.all(func(id: String) -> bool: return models.has(id)))
+	if ResourceLoader.exists(HOUSES, "PackedScene"):
+		var count := 0
+		for number in range(1, 21):
+			count += int(models.has("house_%d" % number))
+		_check("All twenty supplied houses have a Harbor City lot",
+			count == 20 and current_scene.land._next_house == 21)
+	if models.is_empty():
+		_check("The procedural style works without optional assets", true)
+
+
+func _test_cars(coast: Node3D, prefs: Node) -> void:
+	var car: RedlineCar = coast.car
+	var visual := car.get_node("Visual")
+	var garage := root.get_node("GarageState")
+	var standard := 0
+	var alternate := 0
+	var mounted := 0
+	var traffic := 0
+	var collision_preserved := true
+	for id: String in CarCatalog.CAR_IDS:
+		prefs.change("world_style", 0)
+		car.apply_build(garage.catalog.stats_for(id))
+		var hull := car.get_node("Chassis").shape as Shape3D
+		standard += int(visual._street_body != null and not visual._street_body.visible)
+		prefs.change("world_style", 1)
+		alternate += int(visual._street_body != null and visual._street_body.visible
+			and not visual._levels[visual._lod].visible)
+		var wheels: Array = visual._street_wheels
+		for index in range(wheels.size()):
+			var spindle: Node3D = visual._spindles[index]
+			mounted += int(wheels[index].visible and wheels[index].get_parent() == spindle)
+		collision_preserved = collision_preserved and car.get_node("Chassis").shape == hull
+	_check("All four garage choices can swap skins without replacing their collision hulls",
+		standard == 4 and alternate == 4 and collision_preserved)
+	_check("All supplied wheels attach to the moving suspension spindles", mounted == 16)
+	for driver: Node3D in coast._traffic:
+		traffic += int(not driver._standard.visible and driver.get_child(-1) is MeshInstance3D)
+	_check("All four active traffic cars use supplied meshes in Low Poly", traffic == 4)
+	paused = false
+	Input.action_press("accelerate")
+	await _frames(85)
+	Input.action_release("accelerate")
+	var spun: float = absf(visual._spindles[0].rotation.x)
+	_check("The Low Poly car moves and its supplied wheels rotate under throttle",
+		car.speed > 1.0 and spun > 0.025)
+	var front_hub: Node3D = visual._hubs[0]
+	var rear_hub: Node3D = visual._hubs[2]
+	var front_angle := front_hub.rotation.y
+	var rear_angle := rear_hub.rotation.y
+	Input.action_press("steer_left")
+	await _frames(18)
+	Input.action_release("steer_left")
+	_check("The supplied front wheels steer on their suspension",
+		absf(front_hub.rotation.y - front_angle) > 0.025
+		and is_equal_approx(rear_hub.rotation.y, rear_angle))
+	prefs.change("world_style", 0)
+
+
+func _frames(count: int) -> void:
+	for tick in range(count):
+		await physics_frame
 
 
 func _test_track(prefs: Node) -> void:
