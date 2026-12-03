@@ -27,7 +27,7 @@ if [[ ${2:-} == --templates ]]; then
   unzip -j -o -q "$templates" 'templates/linux_release.x86_64' \
     'templates/windows_release_x86_64.exe' -d "$template_dir"
   if [[ ${3:-} == --all-platforms ]]; then
-    unzip -j -o -q "$templates" 'templates/linux_release.arm64' 'templates/macos.zip' \
+    unzip -j -o -q "$templates" 'templates/macos.zip' \
       'templates/web_nothreads_release.zip' -d "$template_dir"
   fi
 fi

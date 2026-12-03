@@ -244,12 +244,12 @@ The Lark has more suspension travel and grip on loose surfaces. The Strata has a
 ## Phase 14 · Low Poly 0.2.0 release candidate
 
 - [x] Keep Low Poly as the default and retain the existing save schemas.
-- [x] Add reproducible macOS universal, ChromeOS Linux amd64 and arm64, and single-threaded Web exports.
+- [x] Add reproducible macOS universal, single-threaded Web exports, and a Chrome-installable offline app for ChromeOS.
 - [x] Keep the user-supplied packs in private builds. The public web export uses REDLINE's original assets.
-- [ ] Obtain Apple notarization for public macOS distribution and playtest the ChromeOS packages on hardware.
+- [ ] Obtain Apple notarization for public macOS distribution and playtest the installed web app on Chromebook hardware.
 
 See [installation and web hosting](INSTALL.md).
 
 ## Phase 15 · Photorealistic edition
 
-The photorealistic edition remains a separate production pass. It requires new environment and vehicle art, physically based materials, lighting, and graphics performance testing on desktop hardware. The release candidate still offers the Low Poly and Standard styles.
+The photorealistic edition remains a separate production pass. It requires new environment and vehicle art, physically based materials, lighting, and graphics performance testing on desktop hardware. The planned High Poly style will be selectable from Display settings, with Low Poly staying the default.

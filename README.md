@@ -78,7 +78,7 @@ Each car has its own body, wheels, chassis hull and engine mix. Selecting an aer
 
 ## Install or host a build
 
-The release candidate supports Windows, Linux, macOS, ChromeOS with Linux enabled, and browser play. See [installation and web hosting](docs/INSTALL.md).
+The release candidate supports Windows, Linux, macOS, ChromeOS through a web app that installs from Chrome and plays offline, and browser play. See [installation and web hosting](docs/INSTALL.md).
 
 ## Verify a change
 
