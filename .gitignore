@@ -8,3 +8,5 @@ __pycache__/
 
 # Optional scenery supplied for private preview builds
 /game/assets/low_poly_supplied/
+
+/game/assets/high_poly_supplied/

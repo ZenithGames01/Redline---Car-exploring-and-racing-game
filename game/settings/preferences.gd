@@ -5,7 +5,7 @@ signal changed
 const SAVE := "user://preferences.cfg"
 const BUS_LABELS := ["Master", "Music", "Engine", "Effects", "Voice"]
 const WEATHER := ["Dynamic", "Clear", "Rain", "Fog", "Snow"]
-const WORLD_STYLES := ["Standard", "Low Poly"]
+const WORLD_STYLES := ["Standard", "Low Poly", "High Poly"]
 const DEFAULT_WORLD_STYLE := 1
 const QUALITY := ["Performance", "Balanced", "High"]
 const PALETTES := ["Default", "Blue and amber", "High contrast"]

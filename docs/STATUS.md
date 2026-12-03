@@ -250,6 +250,13 @@ The Lark has more suspension travel and grip on loose surfaces. The Strata has a
 
 See [installation and web hosting](INSTALL.md).
 
-## Phase 15 · Photorealistic edition
+## Phase 15 · High Poly preview
 
-The photorealistic edition remains a separate production pass. It requires new environment and vehicle art, physically based materials, lighting, and graphics performance testing on desktop hardware. The planned High Poly style will be selectable from Display settings, with Low Poly staying the default.
+- [x] Keep Low Poly as the default and expose High Poly in Display settings.
+- [x] Add twelve textured tree variants to the Low Poly mountains and Pine Valley.
+- [x] Add a High Poly art pass to 24 Harbor City buildings on the existing streets.
+- [x] Integrate the supplied detailed track car as the Strata's High Poly exterior in private builds.
+- [ ] Add more detailed vehicles and a separate city if suitable source files are available.
+- [ ] Continue toward photorealistic environment art, materials, and lighting.
+
+The city uses an original visual pass. The available attachments did not contain a separate city model. The Bugatti FBX contained no geometry. The Corvette model and textures, Porsche archive, and 10-Car FBX exceeded the workspace transfer limit.

@@ -28,6 +28,15 @@ func _run() -> void:
 	var scene := coast.land.scenery as RefCounted
 	var models: Dictionary = scene.meshes
 	_check_packs(models)
+	if ResourceLoader.exists("res://assets/low_poly_supplied/grove.glb", "PackedScene"):
+		var variants: Array = coast.land._grove
+		var meshes := {}
+		for item: Node3D in scene._low_poly:
+			if item is MultiMeshInstance3D:
+				meshes[item.multimesh.mesh] = true
+		_check("All twelve tree variants are used in the streamed Low Poly forest",
+			variants.size() == 12 and variants.all(func(id: String) -> bool:
+				return meshes.has(models[id])))
 	_check("Cinder Coast starts in Low Poly", scene.enabled)
 	prefs.change("world_style", 0)
 	var original := _road(coast)
@@ -37,7 +46,7 @@ func _run() -> void:
 	hud._set_paused(true)
 	hud._open_settings()
 	var selector := _find_style(hud._settings)
-	_check("Display settings exposes Standard and Low Poly", selector != null)
+	_check("Display settings exposes Standard, Low Poly, and High Poly", selector != null)
 	if selector == null:
 		quit(1)
 		return
@@ -60,6 +69,13 @@ func _run() -> void:
 	_check("The style persists in the preferences file",
 		config.load("user://preferences.cfg") == OK
 		and config.get_value("settings", "world_style") == 1)
+	selector.select(2)
+	selector.item_selected.emit(2)
+	_check("High Poly replaces Harbor facades without moving the car or road collision",
+		not scene.enabled and car.position == position and _road(coast) == original
+		and coast.land.architecture._groups.size() == 24
+		and coast.land.architecture._groups[0].visible)
+	prefs.change("world_style", 1)
 	await _test_surfaces(coast)
 	if ResourceLoader.exists(PANORAMA, "Texture2D"):
 		await _test_forest(coast)
@@ -72,6 +88,8 @@ func _run() -> void:
 	_check("Closing settings returns focus to the paused drive", hud._resume.has_focus())
 	if ResourceLoader.exists(VEHICLES, "PackedScene"):
 		await _test_cars(coast, prefs)
+	if ResourceLoader.exists("res://assets/high_poly_supplied/vehicles.glb", "PackedScene"):
+		_test_high_car(coast, prefs)
 	await _test_track(prefs)
 	print("World style checks finished with %d failure(s)" % _fails)
 	quit(int(_fails > 0))
@@ -163,6 +181,21 @@ func _test_cars(coast: Node3D, prefs: Node) -> void:
 	prefs.change("world_style", 0)
 
 
+func _test_high_car(coast: Node3D, prefs: Node) -> void:
+	var car: RedlineCar = coast.car
+	var visual := car.get_node("Visual")
+	car.apply_build(root.get_node("GarageState").catalog.stats_for("strata"))
+	var hull := car.get_node("Chassis").shape as Shape3D
+	visual._lod = 0
+	prefs.change("world_style", 2)
+	_check("High Poly uses the detailed Strata body and eight animated wheel and brake pieces",
+		visual._high_body.visible and visual._high_hardware.size() == 8
+		and not visual._levels[0].visible and car.get_node("Chassis").shape == hull)
+	_check("High Poly preference is persisted", prefs.values.world_style == 2)
+	prefs.change("world_style", 1)
+	_check("Low Poly hides the detailed car", not visual._high_body.visible)
+
+
 func _frames(count: int) -> void:
 	for tick in range(count):
 		await physics_frame
@@ -215,7 +248,7 @@ func _test_forest(coast: Node3D) -> void:
 
 func _find_style(under: Node) -> OptionButton:
 	for child in under.get_children():
-		if child is OptionButton and child.item_count == 2 and child.get_item_text(1) == "Low Poly":
+		if child is OptionButton and child.item_count == 3 and child.get_item_text(2) == "High Poly":
 			return child
 		var choice := _find_style(child)
 		if choice != null:

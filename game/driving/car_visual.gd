@@ -42,6 +42,9 @@ var _street_meshes: Dictionary[String, Mesh] = {}
 var _street_body: MeshInstance3D
 var _street_wheels: Array[MeshInstance3D] = []
 var _custom_paint := false
+var _high_meshes: Dictionary[String, Mesh] = {}
+var _high_body: MeshInstance3D
+var _high_hardware: Array[MeshInstance3D] = []
 
 
 func _ready() -> void:
@@ -65,6 +68,7 @@ func _ready() -> void:
 		_hubs.append(hub)
 		_spindles.append(spindle)
 	_street_meshes = SCENERY.load_meshes(SCENERY.VEHICLES)
+	_high_meshes = SCENERY.load_meshes(SCENERY.HIGH_VEHICLES)
 	_load_model("ignition")
 	_preferences.changed.connect(_apply_style)
 
@@ -165,6 +169,7 @@ func _load_model(id: String) -> void:
 	_attach_socket(_front_lip, main_shell, "socket_front_splitter")
 	_lod = 0
 	_build_street_car(id)
+	_build_high_car(id)
 	_apply_style()
 
 
@@ -177,19 +182,39 @@ func _build_street_car(id: String) -> void:
 	_street_wheels.clear()
 	if not _street_meshes.has(id):
 		return
-	_street_body = _street_piece(self, id)
+	_street_body = _mesh_piece(self, "LowPoly_" + id, _street_meshes[id])
 	_street_body.position.y = -0.70
 	_street_body.layers = EXTERIOR_MASK
 	for index in range(CORNERS.size()):
 		var key := "%s_wheel_%s" % [id, CORNERS[index]]
 		if _street_meshes.has(key):
-			_street_wheels.append(_street_piece(_spindles[index], key))
+			_street_wheels.append(_mesh_piece(_spindles[index], "LowPoly_" + key, _street_meshes[key]))
 
 
-func _street_piece(parent: Node3D, key: String) -> MeshInstance3D:
+func _build_high_car(id: String) -> void:
+	if _high_body != null:
+		_remove_model(_high_body)
+		_high_body = null
+	for piece in _high_hardware:
+		_remove_model(piece)
+	_high_hardware.clear()
+	if not _high_meshes.has(id):
+		return
+	_high_body = _mesh_piece(self, "HighPoly_" + id, _high_meshes[id])
+	_high_body.position.y = -0.70
+	_high_body.layers = EXTERIOR_MASK
+	for index in range(CORNERS.size()):
+		var wheel := "%s_wheel_%s" % [id, CORNERS[index]]
+		var brake := "%s_brake_%s" % [id, CORNERS[index]]
+		if _high_meshes.has(wheel) and _high_meshes.has(brake):
+			_high_hardware.append(_mesh_piece(_spindles[index], "HighPoly_" + wheel, _high_meshes[wheel]))
+			_high_hardware.append(_mesh_piece(_hubs[index], "HighPoly_" + brake, _high_meshes[brake]))
+
+
+func _mesh_piece(parent: Node3D, label: String, mesh: Mesh) -> MeshInstance3D:
 	var item := MeshInstance3D.new()
-	item.name = "LowPoly_" + key
-	item.mesh = _street_meshes[key]
+	item.name = label
+	item.mesh = mesh
 	parent.add_child(item)
 	return item
 
@@ -197,13 +222,20 @@ func _street_piece(parent: Node3D, key: String) -> MeshInstance3D:
 func _apply_style() -> void:
 	var use_street: bool = _street_body != null and _preferences.values.world_style == 1 \
 		and not _custom_paint
+	var use_high: bool = _high_body != null and _preferences.values.world_style == 2 and _lod == 0 \
+		and not _custom_paint
 	for index in range(_levels.size()):
-		_levels[index].visible = index == _lod and not use_street
+		_levels[index].visible = index == _lod and not (use_street or use_high)
 	if _street_body != null:
 		_street_body.visible = use_street
+	if _high_body != null:
+		_high_body.visible = use_high
+	for piece in _high_hardware:
+		piece.visible = use_high and _high_hardware.size() == 2 * CORNERS.size()
 	var alternate_wheels := _street_wheels.size() == CORNERS.size() and use_street
+	var detailed_wheels := _high_hardware.size() == 2 * CORNERS.size() and use_high
 	for index in range(_wheel_meshes.size()):
-		_wheel_meshes[index].visible = not alternate_wheels
+		_wheel_meshes[index].visible = not (alternate_wheels or detailed_wheels)
 	for wheel in _street_wheels:
 		wheel.visible = alternate_wheels
 
