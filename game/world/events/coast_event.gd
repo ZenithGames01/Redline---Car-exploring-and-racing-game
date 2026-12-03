@@ -51,11 +51,11 @@ const COURSES := [
 		"targets": [148.0, 195.0, 232.0], "rival": 173.0},
 	{"id": "harbor_slalom", "title": "Quay Slalom", "type": "PRECISION",
 		"line": [Vector2(96, 22), Vector2(96, -156)], "slalom": true,
-		"targets": [22.0, 29.0, 39.0]},
+		"targets": [20.0, 28.0, 39.0]},
 	{"id": "dock_parking", "title": "Dockside Parking", "type": "PRECISION", "metric": "parking",
-		"line": [Vector2(-96, 17), Vector2(-96, -71)], "targets": [95.0, 87.0, 72.0]},
+		"line": [Vector2(-96, 17), Vector2(-96, -71)], "targets": [94.0, 85.0, 70.0]},
 	{"id": "salt_economy", "title": "Salt Flats Eco Run", "type": "EFFICIENCY", "metric": "economy",
-		"start": -1945.0, "gates": [-2080.0, -2210.0, -2375.0], "targets": [88.0, 75.0, 60.0]},
+		"start": -1945.0, "gates": [-2080.0, -2210.0, -2375.0], "targets": [92.0, 78.0, 60.0]},
 ]
 
 const PARKING_SIZE := Vector2(3.4, 7.0)

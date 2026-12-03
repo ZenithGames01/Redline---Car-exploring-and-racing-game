@@ -140,7 +140,10 @@ func capture() -> void:
 		while FileAccess.file_exists(path):
 			_sequence += 1
 			path = "%s/REDLINE-%s-%03d.png" % [PATH, date, _sequence]
-		if frame.save_png(path) == OK:
+		if OS.has_feature("web"):
+			JavaScriptBridge.download_buffer(frame.save_png_to_buffer(), path.get_file(), "image/png")
+			last_photo = path
+		elif frame.save_png(path) == OK:
 			last_photo = path
 	_controls.show()
 	_taking_photo = false
@@ -182,10 +185,12 @@ func _build_controls() -> void:
 		_options(sky, ["Current sky", "Clear", "Rain", "Fog", "Snow"], _set_sky)
 	var buttons := HBoxContainer.new()
 	rows.add_child(buttons)
-	_shoot = _button(buttons, "Save PNG", capture)
-	_button(buttons, "Open photo folder", _open_folder)
+	var web := OS.has_feature("web")
+	_shoot = _button(buttons, "Download PNG" if web else "Save PNG", capture)
+	if not web:
+		_button(buttons, "Open photo folder", _open_folder)
 	_button(buttons, "Exit photo mode", close)
-	_notice = _label(rows, "Photos save to the REDLINE photo folder.")
+	_notice = _label(rows, "" if web else "Photos save to the REDLINE photo folder.")
 	_effect.set_shader_parameter("aperture", 0.0)
 	_effect.set_shader_parameter("focus", 8.0)
 	_effect.set_shader_parameter("look_index", 0)

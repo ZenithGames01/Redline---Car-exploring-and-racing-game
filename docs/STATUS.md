@@ -227,3 +227,29 @@ The supplied-model preview also uses all 20 houses from the residential pack in 
 - [ ] Continue toward the larger roster and validate handling on physical hardware.
 
 The Lark has more suspension travel and grip on loose surfaces. The Strata has a supercharged engine and a longer final drive for paved routes. The new shells weigh in at 3,818 and 3,726 triangles at their closest LOD. Photorealistic presentation is planned separately.
+
+## Phase 12 · Cars and progression
+
+- [x] Add the Sable Kite turbo sport compact, with Blender source, three LODs, modular aero, and dedicated engine audio.
+- [x] Add three reputation rewards in Part Lab. Event medals and campaign progress unlock two paints and a mixed-surface tire.
+- [x] Keep custom paints visible in Low Poly by showing the car's original paintable body when a paint is equipped.
+- [ ] Continue toward the long-term goal of 40 cars. The release candidate contains seven cars and 45 parts.
+
+## Phase 13 · Balance and polish
+
+- [x] Recalibrate the three precision events using scripted driving baselines.
+- [x] Add a browser start screen and direct PNG downloads from Photo Mode.
+- [ ] Measure hardware force feedback and frame times on representative devices.
+
+## Phase 14 · Low Poly 0.2.0 release candidate
+
+- [x] Keep Low Poly as the default and retain the existing save schemas.
+- [x] Add reproducible macOS universal, ChromeOS Linux amd64 and arm64, and single-threaded Web exports.
+- [x] Keep the user-supplied packs in private builds. The public web export uses REDLINE's original assets.
+- [ ] Obtain Apple notarization for public macOS distribution and playtest the ChromeOS packages on hardware.
+
+See [installation and web hosting](INSTALL.md).
+
+## Phase 15 · Photorealistic edition
+
+The photorealistic edition remains a separate production pass. It requires new environment and vehicle art, physically based materials, lighting, and graphics performance testing on desktop hardware. The release candidate still offers the Low Poly and Standard styles.

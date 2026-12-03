@@ -41,6 +41,7 @@ var _collision_pose := Transform3D.IDENTITY
 var _street_meshes: Dictionary[String, Mesh] = {}
 var _street_body: MeshInstance3D
 var _street_wheels: Array[MeshInstance3D] = []
+var _custom_paint := false
 
 
 func _ready() -> void:
@@ -87,6 +88,7 @@ func apply_build(stats: Dictionary) -> void:
 	if id != _model_id:
 		_load_model(id)
 	var visuals: Dictionary = stats["appearance"]
+	_custom_paint = visuals.has("Paint") or visuals.get("Body", "") == "carbon"
 	_paint.albedo_color = Color(visuals.get("Paint", stats["paint"]))
 	if visuals.get("Body", "") == "carbon":
 		_paint.albedo_color = _paint.albedo_color.darkened(0.44)
@@ -110,6 +112,7 @@ func apply_build(stats: Dictionary) -> void:
 		for part: Node3D in tire.get_parent().get_children():
 			if part != tire:
 				part.position.x += signf(part.position.x) * shift
+	_apply_style()
 
 
 func _build_parts() -> void:
@@ -192,7 +195,8 @@ func _street_piece(parent: Node3D, key: String) -> MeshInstance3D:
 
 
 func _apply_style() -> void:
-	var use_street: bool = _street_body != null and _preferences.values.world_style == 1
+	var use_street: bool = _street_body != null and _preferences.values.world_style == 1 \
+		and not _custom_paint
 	for index in range(_levels.size()):
 		_levels[index].visible = index == _lod and not use_street
 	if _street_body != null:

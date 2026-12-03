@@ -17,6 +17,7 @@ on:
       - feature/low-poly
       - feature/precision-events
       - feature/supplied-low-poly-cars-houses
+      - feature/low-poly-roster
 
 permissions:
   contents: read
@@ -129,3 +130,46 @@ jobs:
             Write-Host "PASS Windows $route opened without engine errors"
           }
           Pop-Location
+
+  export-portable:
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+          persist-credentials: false
+      - name: Package macOS, ChromeOS, and browser builds
+        run: |
+          bash tools/ci/install_godot.sh "$RUNNER_TEMP/redline-godot" --templates --all-platforms
+          GODOT_BIN="$RUNNER_TEMP/redline-godot/godot" bash tools/release/package.sh
+          test "$(dpkg-deb -f build/release/redline-chromeos-amd64.deb Architecture)" = amd64
+          test "$(dpkg-deb -f build/release/redline-chromeos-arm64.deb Architecture)" = arm64
+          unzip -tq build/release/redline-website.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: redline-portable
+          path: |
+            build/release/redline-macos-universal.zip
+            build/release/redline-chromeos-*.deb
+            build/release/redline-website.zip
+          if-no-files-found: error
+
+  verify-macos:
+    needs: export-portable
+    runs-on: macos-15
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: redline-portable
+      - name: Verify the universal app and launch Test Track
+        run: |
+          ditto -x -k redline-macos-universal.zip mac-build
+          app=mac-build/REDLINE.app
+          lipo -verify_arch x86_64 arm64 "$app/Contents/MacOS/REDLINE"
+          codesign --verify --deep --strict "$app"
+          "$app/Contents/MacOS/REDLINE" --headless --verbose --quit-after 60 -- --test-track >mac-smoke.log 2>&1
+          grep -F 'REDLINE Test Track ready' mac-smoke.log
+          if grep -E '^(SCRIPT )?ERROR:' mac-smoke.log; then exit 1; fi

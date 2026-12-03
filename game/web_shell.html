@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>$GODOT_PROJECT_NAME</title>
+  <style>
+    :root { color-scheme: dark; background: #0f151e; color: #f4eee9; font: 16px system-ui, sans-serif; }
+    body { margin: 0; min-height: 100dvh; }
+    #canvas { display: block; width: 100%; height: 100dvh; outline: none; }
+    #loader { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px;
+      background: radial-gradient(ellipse at 30% 75%, #242f43, #0f151e 65%); }
+    #loader[hidden], [hidden] { display: none; }
+    main { text-align: center; max-width: 34rem; }
+    h1 { color: #ff886f; font-size: clamp(3rem, 10vw, 7rem); font-weight: 900; letter-spacing: -.06em; margin: 0; }
+    p { line-height: 1.5; }
+    button, progress { font: inherit; border-radius: .35rem; accent-color: #ff886f; }
+    button { background: #ff886f; border: 0; color: #131925; padding: .8em 1.4em; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <canvas id="canvas" tabindex="0" aria-label="REDLINE game">REDLINE requires a browser with WebGL 2.</canvas>
+  <div id="loader">
+    <main>
+      <h1>REDLINE</h1>
+      <p>Drive Cinder Coast with a keyboard or controller.</p>
+      <button id="play" type="button">Play in browser</button>
+      <progress id="progress" hidden aria-label="Loading game"></progress>
+      <p id="status" role="status"></p>
+      <noscript>Enable JavaScript to play REDLINE.</noscript>
+    </main>
+  </div>
+  <script src="$GODOT_URL"></script>
+  <script>
+    const play = document.getElementById("play");
+    const status = document.getElementById("status");
+    const progress = document.getElementById("progress");
+    const config = $GODOT_CONFIG;
+    const engine = new Engine(config);
+    play.addEventListener("click", async () => {
+      play.hidden = true;
+      progress.hidden = false;
+      status.textContent = "Loading REDLINE…";
+      try {
+        const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
+        if (missing.length) throw new Error(missing.join(" "));
+        await engine.startGame({ onProgress(current, total) {
+          if (total > 0) {
+            progress.max = total;
+            progress.value = current;
+          }
+        } });
+        document.getElementById("loader").hidden = true;
+        document.getElementById("canvas").focus();
+      } catch (error) {
+        status.textContent = "Could not start REDLINE. " + error.message + " Reload the page to try again.";
+        progress.hidden = true;
+      }
+    });
+  </script>
+</body>
+</html>

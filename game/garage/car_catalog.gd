@@ -2,7 +2,7 @@ class_name CarCatalog
 extends RefCounted
 
 const PATH := "res://data/catalog.json"
-const CAR_IDS := ["ignition", "finch", "rook", "vesper", "lark", "strata"]
+const CAR_IDS := ["ignition", "finch", "rook", "vesper", "lark", "strata", "kite"]
 const STAT_FIELDS := [
 	"mass", "torque_scale", "rpm_limit", "grip", "brake_force", "brake_bias", "aero_drag",
 	"aero_downforce", "spring_rate", "bump_damping", "rebound_damping", "anti_roll_rate",
