@@ -242,7 +242,13 @@ func _describe_part() -> void:
 		_part_summary.text = "Factory setup for this slot. Part Lab installs are free."
 		return
 	var info := GarageState.catalog.parts[id]
-	_part_summary.text = "%s tier   •   %d credits list price" % [info["tier"], info["price"]]
+	var unlock := GarageState.part_unlock_message(id, CampaignState.profile.reputation)
+	if not unlock.is_empty():
+		_part_summary.text = unlock
+	elif info["unlock"] == "reputation":
+		_part_summary.text = "Unlocked with reputation · Free to fit"
+	else:
+		_part_summary.text = "%s tier   •   %d credits list price" % [info["tier"], info["price"]]
 	var requirements := PackedStringArray()
 	for required: String in info["requires"]:
 		requirements.append(GarageState.catalog.part_name(required))
@@ -252,7 +258,8 @@ func _describe_part() -> void:
 
 func _apply_part() -> void:
 	var slot := _slots.get_item_text(_slots.selected)
-	var issue := GarageState.install(slot, _current_ids[_parts.selected])
+	var issue := GarageState.install(slot, _current_ids[_parts.selected],
+		CampaignState.profile.reputation)
 	if not issue.is_empty():
 		_feedback.text = issue
 		return

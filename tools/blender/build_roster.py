@@ -77,6 +77,16 @@ DESIGNS = {
                  (.65, .61, 1.20, 1.23, 1.27), (1.14, .57, 1.04, 1.08, 1.15)],
         "paint": (.27, .10, .51), "wing": (0, 1.98, .86), "seams": (-.22, .98),
     },
+    "kite": {
+        "shell": [(-1.99, .77, .53, .69), (-1.72, .86, .64, .77), (-1.23, .92, .69, .81),
+                  (-.66, .89, .70, .82), (.41, .89, .73, .85), (1.21, .93, .76, .89),
+                  (1.71, .86, .76, .89), (1.96, .80, .71, .83)],
+        "glass": [(-.78, .67, .74, .82, .90), (-.23, .62, .79, 1.22, 1.34),
+                  (.74, .63, .80, 1.23, 1.34), (1.60, .66, .83, .95, 1.04)],
+        "roof": [(-.26, .51, 1.28, 1.32, 1.37), (.11, .61, 1.32, 1.37, 1.40),
+                 (.77, .59, 1.31, 1.36, 1.39), (1.03, .55, 1.24, 1.28, 1.33)],
+        "paint": (.08, .37, .54), "wing": (0, 1.58, .90), "seams": (-.34, .81),
+    },
 }
 
 AXLES = {"FL": (.82, -1.25), "FR": (-.82, -1.25), "RL": (.82, 1.23), "RR": (-.82, 1.23)}
@@ -211,7 +221,7 @@ def hood_and_hatch(prefix, design, paint, detail):
 def details(prefix, design, m, lod):
     front, rear = design["shell"][0][0], design["shell"][-1][0]
     level = {"car_ignition": .64, "car_finch": .73, "car_rook": .70, "car_vesper": .56,
-             "car_lark": .78, "car_strata": .68}[prefix]
+             "car_lark": .78, "car_strata": .68, "car_kite": .65}[prefix]
     bevel = .025 if lod == 0 else .0
     face_bevel = .017 if lod == 1 else bevel
     box(prefix + "_grille", (0, front - .011, level - .095), (1.04, .065, .136), m["trim"], face_bevel)
@@ -223,7 +233,7 @@ def details(prefix, design, m, lod):
             (light, .048, height), m["white"], face_bevel)
         rear_size = (.12, .055, .22) if prefix in ("car_finch", "car_lark") else (.38, .055, .077)
         tail_height = {"car_ignition": .615, "car_finch": .77, "car_rook": .74, "car_vesper": .60,
-                       "car_lark": .87, "car_strata": .72}[prefix]
+                       "car_lark": .87, "car_strata": .72, "car_kite": .76}[prefix]
         box(prefix + f"_taillight_{side}", (side * .585, rear + .012, tail_height),
             rear_size, m["red"], bevel)
         if lod == 2:
@@ -301,7 +311,7 @@ def parent_at_world(component, pivot):
 def wheels(car_id, m):
     prefix = f"car_{car_id}"
     spokes, width = {"ignition": (5, .266), "finch": (4, .225), "rook": (7, .252),
-                     "vesper": (6, .235), "lark": (8, .248), "strata": (5, .276)}[car_id]
+                     "vesper": (6, .235), "lark": (8, .248), "strata": (5, .276), "kite": (4, .236)}[car_id]
     for name, (x, y) in AXLES.items():
         outward = math.copysign(1, x)
         pivot = spacer(f"{prefix}_wheel_{name}", (x, y, .33))
@@ -431,7 +441,7 @@ def build_car(car_id, preview_dir):
         if (pivot - Vector((x, y, .33))).length > .001:
             raise RuntimeError(f"Incorrect {suffix} wheel pivot on {car_id}")
     hull_size = {"ignition": (1.83, 4.18), "finch": (1.76, 3.69), "rook": (1.87, 4.36),
-                 "vesper": (1.79, 3.87), "lark": (1.85, 4.31), "strata": (1.90, 4.40)}[car_id]
+                 "vesper": (1.79, 3.87), "lark": (1.85, 4.31), "strata": (1.90, 4.40), "kite": (1.77, 3.81)}[car_id]
     collision = box(f"car_{car_id}_collision", (0, 0, .78),
                     (hull_size[0], hull_size[1], .62), m["trim"], .0)
     export([*wheel_objects, collision], EXPORTS / f"vehicles/{car_id}_hardware.glb")

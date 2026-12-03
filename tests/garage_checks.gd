@@ -15,7 +15,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var catalog_ok := _catalog.load_data()
-	_check("catalog loads all six cars and 42 parts", catalog_ok and _valid_catalog_count())
+	_check("catalog loads all seven cars and 45 parts", catalog_ok and _valid_catalog_count())
 	if not catalog_ok:
 		quit(1)
 		return
@@ -23,6 +23,7 @@ func _run() -> void:
 	_profile = PROFILE.new()
 	_profile.catalog = _catalog
 	_catalog_checks()
+	_unlock_checks()
 	_save_checks()
 	await _track_checks()
 	await _acceleration_checks()
@@ -32,7 +33,7 @@ func _run() -> void:
 
 
 func _valid_catalog_count() -> bool:
-	return _catalog.cars.size() == CarCatalog.CAR_IDS.size() and _catalog.parts.size() == 42
+	return _catalog.cars.size() == CarCatalog.CAR_IDS.size() and _catalog.parts.size() == 45
 
 
 func _catalog_checks() -> void:
@@ -47,7 +48,7 @@ func _catalog_checks() -> void:
 			var pi := CarCatalog.performance_index(stats, dyno["kw"])
 			if _catalog.incompatibility(car_id, installed) == "" and pi >= 100 and pi <= 999:
 				tried += 1
-	_check("dyno and PI handle the expanded catalog (%d compatible pairs)" % tried, tried == 251)
+	_check("dyno and PI handle the expanded catalog (%d compatible pairs)" % tried, tried == 313)
 	_check(
 		"front-drive car cannot fit belt-driven supercharger", not _catalog.fits("finch", "boost_blower")
 	)
@@ -86,6 +87,14 @@ func _with_requirements(id: String) -> Dictionary:
 	for needed: String in part["requires"]:
 		result.merge(_with_requirements(needed))
 	return result
+
+
+func _unlock_checks() -> void:
+	_check("A reputation reward stays locked below its target",
+		not _profile.install("Paint", "paint_sunrise", 59).is_empty())
+	_check("A reputation reward fits at its target",
+		_profile.install("Paint", "paint_sunrise", 60).is_empty()
+		and _profile.active_build()["installed"].get("Paint") == "paint_sunrise")
 
 
 func _save_checks() -> void:
@@ -149,6 +158,7 @@ func _track_checks() -> void:
 	)
 	await _check_new_car("lark", "Vela Lark", RedlineCar.Layout.ALL)
 	await _check_new_car("strata", "Morrow Strata", RedlineCar.Layout.REAR)
+	await _check_new_car("kite", "Sable Kite", RedlineCar.Layout.FRONT)
 	state.selected_car = prior_car
 	state.builds = previous
 	current_scene.queue_free()
@@ -190,6 +200,7 @@ func _acceleration_checks() -> void:
 		"vesper": {"Intake": "intake_runner", "Exhaust": "exhaust_race"},
 		"lark": {"Internals": "internals_forged", "Cams": "cams_race"},
 		"strata": {"Intake": "intake_runner", "Exhaust": "exhaust_race"},
+		"kite": {"Intake": "intake_runner", "Exhaust": "exhaust_race"},
 	}
 	for car_id: String in CarCatalog.CAR_IDS:
 		var build: Dictionary = configurations[car_id].duplicate()

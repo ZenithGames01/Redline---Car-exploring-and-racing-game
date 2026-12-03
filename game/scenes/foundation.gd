@@ -7,6 +7,7 @@ var _settings: Control
 
 func _ready() -> void:
 	%Explore.grab_focus()
+	$Card/Quit.visible = not OS.has_feature("web")
 	_settings = SETTINGS.new()
 	add_child(_settings)
 	_settings.top_level = true

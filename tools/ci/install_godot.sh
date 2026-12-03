@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Linux x86_64 editor and optional Desktop export templates from Godot's releases.
+# Linux x86_64 editor and optional release export templates from Godot's releases.
 version=4.7.2
 base="https://github.com/godotengine/godot-builds/releases/download/$version-stable"
 editor="Godot_v$version-stable_linux.x86_64"
@@ -24,5 +24,10 @@ if [[ ${2:-} == --templates ]]; then
     sha256sum --check
   template_dir="${XDG_DATA_HOME:-$HOME/.local/share}/godot/export_templates/$version.stable"
   mkdir -p "$template_dir"
-  unzip -j -o -q "$templates" 'templates/linux_release.x86_64' 'templates/windows_release_x86_64.exe' -d "$template_dir"
+  unzip -j -o -q "$templates" 'templates/linux_release.x86_64' \
+    'templates/windows_release_x86_64.exe' -d "$template_dir"
+  if [[ ${3:-} == --all-platforms ]]; then
+    unzip -j -o -q "$templates" 'templates/macos.zip' \
+      'templates/web_nothreads_release.zip' -d "$template_dir"
+  fi
 fi

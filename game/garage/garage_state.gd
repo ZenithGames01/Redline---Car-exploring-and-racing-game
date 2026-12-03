@@ -65,17 +65,27 @@ func stats() -> Dictionary:
 	return catalog.stats_for(selected_car, build["installed"], build["tune"])
 
 
-func install(slot: String, id: String) -> String:
+func install(slot: String, id: String, reputation := 0) -> String:
 	var build := active_build()
 	var candidate: Dictionary = build["installed"].duplicate()
 	if id.is_empty():
 		candidate.erase(slot)
 	else:
+		var requirement := part_unlock_message(id, reputation)
+		if not requirement.is_empty():
+			return requirement
 		candidate[slot] = id
 	var issue := catalog.incompatibility(selected_car, candidate)
 	if issue.is_empty():
 		build["installed"] = candidate
 	return issue
+
+
+func part_unlock_message(id: String, reputation: int) -> String:
+	var minimum := int(catalog.parts.get(id, {}).get("reputation", 0))
+	if minimum > reputation:
+		return "Earn %d reputation to unlock (%d earned)." % [minimum, reputation]
+	return ""
 
 
 func _clean_build(id: String, stored: Dictionary) -> Dictionary:

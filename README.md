@@ -72,9 +72,13 @@ Open **Settings** from the title or pause menu for five mixer channels, graphics
 
 ## Build a car
 
-Open **Garage / Part Lab** from the title or pause menu. The six-car roster includes the Vela Lark AWD gravel wagon and Morrow Strata RWD grand tourer. Choose a car, pick a part slot, and press **Apply selected part** to fit an upgrade. The garage lists any required parts. Installs are free in Part Lab.
+Open **Garage / Part Lab** from the title or pause menu. The seven-car roster includes the Vela Lark AWD gravel wagon, Morrow Strata RWD grand tourer, and Sable Kite turbo sport compact. Choose a car, pick a part slot, and press **Apply selected part** to fit an upgrade. The garage lists any required parts. Installs are free in Part Lab. Earn reputation to unlock two paints and the Quay mixed-surface tires.
 
 Each car has its own body, wheels, chassis hull and engine mix. Selecting an aero slot turns the car on the stand, and the wing or splitter animates into place when fitted. Compare the dyno curves and performance index with the factory values as you adjust tuning. **Drive this build** sends the selected setup to the Test Track in Third Person. Each car's setup is stored in `user://garage.json`. Use `-- --garage` to open the garage directly.
+
+## Install or host a build
+
+The release candidate supports Windows, Linux, macOS, ChromeOS through a web app that installs from Chrome and plays offline, and browser play. See [installation and web hosting](docs/INSTALL.md).
 
 ## Verify a change
 
