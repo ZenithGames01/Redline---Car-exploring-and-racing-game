@@ -201,7 +201,10 @@ func _set_clock() -> void:
 		_stylized_light(environment)
 	_headlights.light_energy = lerpf(6.4, 0.0, smoothstep(0.08, 0.75, _sun.light_energy))
 	_headlights.visible = _headlights.light_energy > 0.01
-	land.set_night(_sun.light_energy < 0.55)
+	var night := _sun.light_energy < 0.55
+	land.set_night(night)
+	if style == 2:
+		land.architecture.set_night(night)
 
 
 func _configure_sky() -> void:

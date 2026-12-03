@@ -38,3 +38,24 @@ godot --headless --path game --editor --import
 The game reads the optional packs on scene entry and switches between visuals when you change the style. The same collision shapes are used in both styles within a build.
 
 The private preview archives include these files. Keep the supplied and converted files local until their redistribution terms are known. Public source builds use the procedural Low Poly palette and original vehicles.
+
+## High Poly and the tree collection
+
+**Settings → Display → World style → High Poly** turns on a Harbor City art pass with multi-pane windows, stone and metal surfaces, rooftop equipment, covered entrances, and lit windows after dusk. It uses the existing roads and building collision. **Low Poly** is the default and uses the optional tree collection in the mountains and Pine Valley.
+
+The private preview uses one supplied detailed track-car exterior for the **Morrow Strata** in High Poly. The car keeps its original handling, and the supplied wheels and brake meshes follow the existing suspension. The original paintable body appears with custom paint or lightweight body panels and at longer distances. Other cars retain their original bodies.
+
+To rebuild the private packs, extract the tree and car textures and pass them with the source models to Blender.
+
+```sh
+blender --background --factory-startup --disable-autoexec --python-exit-code 1 \
+  --python tools/blender/import_style_expansion.py -- \
+  /path/to/LowPoly_Tree_Collection_01_fbx.FBX \
+  /path/to/textures/color_1024x1024.jpg \
+  "/path/to/source/McLaren P1 GTR 2015.fbx" \
+  /path/to/car/textures \
+  game/assets/low_poly_supplied game/assets/high_poly_supplied
+godot --headless --path game --editor --import
+```
+
+The exporter selects twelve upright trees and the complete track-car exterior, including separate wheels and brakes. The detailed Harbor buildings are original REDLINE geometry and shaders.

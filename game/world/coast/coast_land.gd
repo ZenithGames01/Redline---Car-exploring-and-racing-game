@@ -1,6 +1,7 @@
 extends Node3D
 
 const SCENERY := preload("res://world/coast/low_poly_scenery.gd")
+const ARCHITECTURE := preload("res://world/coast/harbor_architecture.gd")
 const INLAND := preload("res://world/coast/inland_land.gd")
 const GANTRY := preload("res://assets/coast/cargo_gantry.glb")
 const LAMP := preload("res://assets/coast/street_lamp.glb")
@@ -14,7 +15,9 @@ const BLOCK_CENTERS := [1.0, -97.0, -195.0, -291.0]
 var route: CoastRoute
 var kit := CoastKit.new()
 var scenery := SCENERY.new()
+var architecture := ARCHITECTURE.new()
 var _water: StandardMaterial3D
+var _grove: Array[String] = []
 var _next_house := 1
 var _next_parked_car := 4
 var _noise := FastNoiseLite.new()
@@ -29,6 +32,10 @@ var _lamps: Array[OmniLight3D] = []
 func build(region: CoastRoute) -> void:
 	route = region
 	scenery.load_pack()
+	for id in scenery.meshes.keys():
+		if id.begins_with("grove_"):
+			_grove.append(id)
+	_grove.sort()
 	_noise.seed = 893111
 	_noise.frequency = 0.009
 	_build_water()
@@ -50,6 +57,7 @@ func build(region: CoastRoute) -> void:
 func _apply_style() -> void:
 	var low_poly: bool = Preferences.values.world_style == 1
 	scenery.set_enabled(low_poly)
+	architecture.show_style(Preferences.values.world_style == 2, low_poly)
 	_water.albedo_color = Color("#4083a5") if low_poly else WATER
 	kit.material(INLAND.FOREST).albedo_color = Color("#4f765d") if low_poly \
 		else INLAND.FOREST
@@ -111,9 +119,11 @@ func _build_lot(side: int, row: int, index: int, z: float) -> void:
 		center + Vector3.UP * height * 0.5, paint.lightened(0.24))
 	var house_yaw := PI if mark.begins_with("house_") and side > 0 else 0.0
 	var styled_bounds := Vector3(width, low_poly_height, depth)
-	if scenery.place(building, mark, Vector3.DOWN * height * 0.5,
-			styled_bounds, house_yaw, building.get_child(0)):
+	var alternate := scenery.place(building, mark, Vector3.DOWN * height * 0.5,
+		styled_bounds, house_yaw, building.get_child(0))
+	if alternate != null:
 		scenery.track(classic_facade, false)
+	architecture.build_lot(self, classic_facade, kit, center, bounds, paint, alternate != null)
 	var detail := classic_facade
 	for floor_index in range(1, floori(height / 4.0)):
 		var dark := Color("#2a3544").lerp(Color("#eeb677"), rng.randf_range(0.0, 0.48))
@@ -237,8 +247,15 @@ func _terrain_surface(x: float, z: float) -> float:
 func _tree_at(parent: Node3D, at: Vector3, random: RandomNumberGenerator) -> void:
 	var height := random.randf_range(2.7, 7.1)
 	var foliage := Color("#314a44").lightened(float(random.randi_range(0, 5)) * 0.038)
-	var alternate := scenery.place(parent, "tree", at, Vector3(height * 0.46, height, height * 0.46),
-		fposmod(at.x + at.z, TAU))
+	var variant := "tree"
+	if not _grove.is_empty():
+		# Use two variants per cell to keep streamed tree draw calls bounded.
+		var cell := CoastRoute.cell(at)
+		variant = _grove[posmod(cell.x * 53 + cell.y * 97 + int(at.x) % 2, _grove.size())]
+	var alternate := scenery.place(parent, variant, at,
+		Vector3(height * 0.46, height, height * 0.46), fposmod(at.x + at.z, TAU))
+	if alternate != null:
+		alternate.set_meta("grove_tree", true)
 	var trunk := kit.block(parent, Vector3(0.17, height * 0.65, 0.17),
 		at + Vector3.UP * height * 0.20, Color("#58493d"))
 	if alternate != null:
@@ -405,8 +422,7 @@ func _batch_cell(group: Node3D, cube: BoxMesh, finish: StandardMaterial3D) -> vo
 	var trim: Array[MeshInstance3D] = []
 	var trunks: Array[MeshInstance3D] = []
 	var branches: Array[MeshInstance3D] = []
-	var low_poly_trees: Array[MeshInstance3D] = []
-	var tree: Mesh = scenery.meshes.get("tree")
+	var low_poly_trees := {}
 	for item in group.get_children():
 		if not item is MeshInstance3D:
 			continue
@@ -417,16 +433,20 @@ func _batch_cell(group: Node3D, cube: BoxMesh, finish: StandardMaterial3D) -> vo
 				trim.append(item)
 		elif item.mesh == _tree:
 			branches.append(item)
-		elif item.mesh == tree:
-			low_poly_trees.append(item)
+		elif item.has_meta("grove_tree"):
+			if not low_poly_trees.has(item.mesh):
+				var batch: Array[MeshInstance3D] = []
+				low_poly_trees[item.mesh] = batch
+			low_poly_trees[item.mesh].append(item)
 	_attach_batch(group, cube, finish, trim)
 	var foliage := _attach_batch(group, _tree, finish, branches)
 	if not low_poly_trees.is_empty():
 		var bark := _attach_batch(group, cube, finish, trunks)
-		var replacement := _attach_batch(group, tree, null, low_poly_trees)
 		scenery.track(foliage, false)
 		scenery.track(bark, false)
-		scenery.track(replacement, true)
+		for mesh: Mesh in low_poly_trees:
+			var replacement := _attach_batch(group, mesh, null, low_poly_trees[mesh])
+			scenery.track(replacement, true)
 
 
 func _attach_batch(parent: Node3D, shape: Mesh, finish: StandardMaterial3D,

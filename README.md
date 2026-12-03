@@ -66,7 +66,7 @@ Run `godot --path game -- --test-track` to start directly on the track. The same
 
 Press **P** or **D-pad Left** while driving to freeze the scene. Use **WASD** and **Q/E** to move, and hold the right mouse button to look around. On a gamepad, look with the right stick and hold **RB / R1** to move with the left stick and triggers. Adjust the lens, focus, blur, color, weather, and time of day, then choose **Save PNG** or **Open photo folder**.
 
-REDLINE starts in **Low Poly** on a fresh profile. Switch styles any time in **Settings → Display → World style**. The supplied-model preview includes four alternate car bodies, traffic and parked vehicles, 20 Harbor City houses, skyline buildings, industrial structures, street props, and trees. The setting saves automatically and takes effect during a paused drive.
+REDLINE starts in **Low Poly** on a fresh profile. Switch styles any time in **Settings → Display → World style**. **High Poly** gives Harbor City detailed architecture, and the private preview adds a detailed Morrow Strata exterior. The supplied-model preview includes four alternate car bodies, traffic and parked vehicles, 20 Harbor City houses, skyline buildings, industrial structures, street props, and twelve new tree variants. The setting saves automatically and takes effect during a paused drive.
 
 Open **Settings** from the title or pause menu for five mixer channels, graphics presets, free-roam weather, key remapping, and accessibility controls. One-handed driving uses the arrow keys, **Shift** for the handbrake, and **Shift + Down** for reverse. Start the Test Track for the driving guide, or replay it from the pause menu.
 
