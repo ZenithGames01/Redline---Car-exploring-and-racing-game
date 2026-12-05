@@ -2,6 +2,10 @@ extends SubViewportContainer
 
 const CAR := preload("res://driving/ignition_car.tscn")
 
+const REFLECTIONS := preload("res://garage/showroom_reflections.gdshader")
+
+var _environment: Environment
+var _preferences: Node
 var _preview: RedlineCar
 var _turntable: Node3D
 var _focus_yaw := 0.0
@@ -30,6 +34,10 @@ func _ready() -> void:
 	var world := WorldEnvironment.new()
 	world.environment = environment
 	viewport.add_child(world)
+	_environment = environment
+	_preferences = get_node("/root/Preferences")
+	_preferences.changed.connect(_style_lighting)
+	_style_lighting()
 	_light(viewport, Vector3(-34.0, -28.0, 0), Color("#ffd9b8"), 1.65)
 	_light(viewport, Vector3(-20.0, 149.0, 0), Color("#99cfff"), 1.08)
 
@@ -64,12 +72,28 @@ func _ready() -> void:
 	camera.make_current()
 
 
+func _style_lighting() -> void:
+	var detail: bool = _preferences.values.world_style == 2
+	if detail and _environment.sky == null:
+		var studio := ShaderMaterial.new()
+		studio.shader = REFLECTIONS
+		var sky := Sky.new()
+		sky.radiance_size = Sky.RADIANCE_SIZE_128
+		sky.sky_material = studio
+		_environment.sky = sky
+	_environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if detail \
+		else Environment.REFLECTION_SOURCE_BG
+	_environment.ambient_light_energy = 0.56 if detail else 0.82
+
+
 func show_build(stats: Dictionary) -> void:
 	if _install_motion != null:
 		_install_motion.kill()
 		_moving_mount.position = Vector3.ZERO
 		_install_motion = null
 	_preview.apply_build(stats)
+	# Preview suspension is unloaded. Keep each car on the stand at its tuned ride height.
+	_preview.position.y = 0.30 + _preview.ride_height
 
 
 func focus_slot(slot: String) -> void:

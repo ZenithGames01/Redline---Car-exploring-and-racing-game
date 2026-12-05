@@ -1,6 +1,7 @@
 extends RefCounted
 
 const PACK := "res://assets/low_poly_supplied/scenery.glb"
+const HIGHWAYS := "res://assets/low_poly_supplied/highways.glb"
 const GROVE := "res://assets/low_poly_supplied/grove.glb"
 const HIGH_VEHICLES := "res://assets/high_poly_supplied/vehicles.glb"
 const HOUSES := "res://assets/low_poly_supplied/houses.glb"
@@ -14,7 +15,7 @@ var _low_poly: Array[Node3D] = []
 
 
 func load_pack() -> void:
-	for path in [PACK, HOUSES, VEHICLES, GROVE]:
+	for path in [PACK, HOUSES, VEHICLES, GROVE, HIGHWAYS]:
 		meshes.merge(load_meshes(path))
 
 

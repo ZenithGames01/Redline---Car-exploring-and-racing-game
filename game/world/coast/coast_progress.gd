@@ -3,6 +3,7 @@ extends RefCounted
 
 const SAVE_PATH := "user://cinder_coast.json"
 const DEFAULT_SITE := "harbor"
+const CITY_GARAGES := ["quarter_garage", "meridian_garage", "lantern_garage"]
 
 var visited: Dictionary[String, bool] = {}
 var discovered: Dictionary[String, bool] = {DEFAULT_SITE: true}
@@ -20,9 +21,12 @@ func load_from(path: String = SAVE_PATH) -> void:
 			var id: String = site["id"]
 			if id in found:
 				discovered[id] = true
+		for garage: String in CITY_GARAGES:
+			if garage in found:
+				discovered[garage] = true
 	var explored: Variant = payload.get("cells", [])
 	if explored is Array:
-		for key: Variant in explored.slice(0, 1024):
+		for key: Variant in explored.slice(0, 16384):
 			if key is String and key.length() <= 12:
 				visited[key] = true
 

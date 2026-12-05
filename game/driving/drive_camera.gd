@@ -24,6 +24,7 @@ func set_mode(index: int) -> void:
 	mode = posmod(index, CAMERA_NAMES.size())
 	set_cull_mask_value(EXTERIOR_LAYER, mode != COCKPIT_VIEW)
 	set_cull_mask_value(INTERIOR_LAYER, mode == COCKPIT_VIEW)
+	car.get_node("Visual").set_cockpit_view(mode == COCKPIT_VIEW)
 	snap()
 
 

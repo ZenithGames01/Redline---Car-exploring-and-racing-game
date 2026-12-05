@@ -70,6 +70,9 @@ func refresh() -> void:
 	material.metallic = 0.24 if rain else 0.0
 	var asphalt := Color("#455260") if style == 1 else CoastRoads.ASPHALT
 	material.albedo_color = Color("#656e7c") if snow else asphalt
+	coast.land.kit.style_asphalt(style == 2, rain, snow)
+	coast.land.city.set_weather(rain, snow)
+	coast._detail_sky_material.set_shader_parameter("overcast", 0.82 if rain or snow else 0.26)
 	coast.car.road_weather = "snow" if snow else ("wet_asphalt" if rain else "asphalt")
 	coast.sound.rain = 1.0 if rain else 0.0
 	_flakes.visible = rain or snow

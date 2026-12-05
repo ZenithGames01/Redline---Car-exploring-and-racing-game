@@ -1,5 +1,6 @@
 extends Node3D
 
+const CITY_LAYOUT := preload("res://world/coast/city_layout.gd")
 const SCENERY := preload("res://world/coast/low_poly_scenery.gd")
 const ARCHITECTURE := preload("res://world/coast/harbor_architecture.gd")
 const INLAND := preload("res://world/coast/inland_land.gd")
@@ -12,6 +13,7 @@ const CITY := Color("#5b6470")
 const SIDES := [-1, 1]
 const BLOCK_CENTERS := [1.0, -97.0, -195.0, -291.0]
 
+var city := CITY_LAYOUT.new()
 var route: CoastRoute
 var kit := CoastKit.new()
 var scenery := SCENERY.new()
@@ -49,12 +51,15 @@ func build(region: CoastRoute) -> void:
 	_build_tunnel()
 	INLAND.new().build(self, route, kit)
 	_build_sites()
+	city.build(self, route)
 	_batch_details()
+	set_process(false)
 	Preferences.changed.connect(_apply_style)
 	_apply_style()
 
 
 func _apply_style() -> void:
+	city.apply_style()
 	var low_poly: bool = Preferences.values.world_style == 1
 	scenery.set_enabled(low_poly)
 	architecture.show_style(Preferences.values.world_style == 2, low_poly)
@@ -251,8 +256,8 @@ func _tree_at(parent: Node3D, at: Vector3, random: RandomNumberGenerator) -> voi
 	if not _grove.is_empty():
 		# Use two variants per cell to keep streamed tree draw calls bounded.
 		var cell := CoastRoute.cell(at)
-		variant = _grove[posmod(cell.x * 53 + cell.y * 97 + int(at.x) % 2, _grove.size())]
-	var alternate := scenery.place(parent, variant, at,
+		variant = _grove[posmod(cell.x * 53 + cell.y * 97 + posmod(floori(at.x), 2), _grove.size())]
+	var alternate := scenery.place(parent, variant, at - Vector3.UP * 0.16,
 		Vector3(height * 0.46, height, height * 0.46), fposmod(at.x + at.z, TAU))
 	if alternate != null:
 		alternate.set_meta("grove_tree", true)
@@ -401,6 +406,7 @@ func _lamp(parent: Node, at: Vector3) -> void:
 
 
 func set_night(enabled: bool) -> void:
+	city.set_night(enabled)
 	for bulb in _lamps:
 		bulb.visible = enabled
 
@@ -486,6 +492,7 @@ func _detail_cell(at: Vector3) -> Node3D:
 
 
 func stream_at(at: Vector3) -> void:
+	city.stream_at(at)
 	var origin := CoastRoute.cell(at)
 	if origin == _origin:
 		return

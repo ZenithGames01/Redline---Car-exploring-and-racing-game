@@ -17,3 +17,6 @@
 | Add the roadster as the first Phase 8 car | The Aster Vesper extends the existing Blender and parts pipeline while the broader roster continues in smaller batches. |
 | Use the supplied cars as Low Poly exteriors | The four existing garage entries retain their builds and handling. The alternate bodies use their supplied color atlas, and their wheel meshes follow the existing suspension. |
 | Make Low Poly the base style | Fresh profiles and Restore defaults select Low Poly. Earlier choices remain valid. A photorealistic version is future work. |
+| Join three local map tiles into fictional districts at driving scale | North Beach Quarter, Port Meridian and Lantern Ridge share an explorable region. Existing campaign roads and garage IDs continue to serve existing saves. |
+| Rebuild façades and batch street geometry | The original massing gives each neighborhood a street pattern and skyline. Repeated windows, storefronts and detail that changes with distance keep the mesh cost manageable. |
+| Support street and region scales on the navigation board | A uniform map scale preserves road angles. The street view follows the car and the region view gives context for trips between districts. |

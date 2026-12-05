@@ -25,3 +25,20 @@ Measured at 1920×1080, Balanced, on five vCPUs of an Intel Xeon Platinum 8573C 
 | Switchback Pass, fog | 1,735 | 355 | 208.8 ms | 271.3 ms | 317.8 ms |
 
 Batching reduced the number of draw calls by 37–80 percent. It did not improve median times on this software renderer. The Performance preset uses 70% resolution for the 3D scene and shortens shadow and detail ranges. This hardware needs a separate pass before claiming 60 FPS.
+
+## Three-district map
+
+The close-range streets and façades stream in 128 m cells. Distant building faces use shared materials. Original tree models use area-batched instances. Run this from the repository root to sample each district garage in third person. Append `--high-poly` to repeat the same drive-camera setup with the High Poly style.
+
+```sh
+godot --path game --rendering-method gl_compatibility --resolution 960x540 \
+  --script "$PWD/tools/performance/frame_times.gd" -- --districts --performance
+```
+
+| District | Low Poly draws | Low Poly p50 / p95 (ms) | High Poly draws | High Poly p50 / p95 (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| North Beach Quarter | 709 | 145 / 223 | 1,036 | 143 / 193 |
+| Port Meridian | 566 | 113 / 207 | 893 | 85 / 116 |
+| Lantern Ridge | 171 | 62 / 99 | 221 | 57 / 82 |
+
+Each measurement used 30 warm-up frames and 60 captured frames with the supplied street map on Godot 4.7.2, the Performance quality setting, and Mesa llvmpipe. Other validation processes shared the cloud CPU during these runs. All six p50 results exceed the 16.67 ms frame target. Hardware Chromebook and mid-range desktop frame times remain unmeasured.

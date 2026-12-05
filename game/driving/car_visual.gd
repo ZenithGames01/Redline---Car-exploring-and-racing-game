@@ -42,6 +42,13 @@ var _street_meshes: Dictionary[String, Mesh] = {}
 var _street_body: MeshInstance3D
 var _street_wheels: Array[MeshInstance3D] = []
 var _custom_paint := false
+var _custom_body := false
+var _custom_wheels := false
+var _cockpit_view := false
+var _detail_root: Node3D
+var _detail_hardware: Array[MeshInstance3D] = []
+var _detail_paint: StandardMaterial3D
+var _tail_lens: StandardMaterial3D
 var _high_meshes: Dictionary[String, Mesh] = {}
 var _high_body: MeshInstance3D
 var _high_hardware: Array[MeshInstance3D] = []
@@ -68,7 +75,6 @@ func _ready() -> void:
 		_hubs.append(hub)
 		_spindles.append(spindle)
 	_street_meshes = SCENERY.load_meshes(SCENERY.VEHICLES)
-	_high_meshes = SCENERY.load_meshes(SCENERY.HIGH_VEHICLES)
 	_load_model("ignition")
 	_preferences.changed.connect(_apply_style)
 
@@ -83,6 +89,8 @@ func _process(_delta: float) -> void:
 		_spindles[index].rotation.x = -wheel.rolling_angle
 	_steering_pivot.rotation.z = -_car.steer_angle * 4.0
 	_front_lip.rotation.z = _car.damage * 0.15
+	if _tail_lens != null:
+		_tail_lens.emission_energy_multiplier = 1.8 if _car.controls.brake > 0.1 else 0.4
 	if _bumper != null:
 		_bumper.rotation.z = _car.damage * 0.12
 
@@ -93,12 +101,15 @@ func apply_build(stats: Dictionary) -> void:
 		_load_model(id)
 	var visuals: Dictionary = stats["appearance"]
 	_custom_paint = visuals.has("Paint") or visuals.get("Body", "") == "carbon"
+	_custom_body = visuals.has("Front Aero") or visuals.has("Rear Aero") or visuals.has("Body")
+	_custom_wheels = visuals.has("Wheels") or visuals.has("Tires")
 	_paint.albedo_color = Color(visuals.get("Paint", stats["paint"]))
 	if visuals.get("Body", "") == "carbon":
 		_paint.albedo_color = _paint.albedo_color.darkened(0.44)
 	_flares.visible = visuals.get("Body", "") == "flares"
 	_mount_part(_rear_wing, WING_VARIANTS.get(visuals.get("Rear Aero"), ""))
 	_mount_part(_front_lip, LIP_VARIANTS.get(visuals.get("Front Aero"), ""))
+	_detail_paint.albedo_color = _paint.albedo_color
 	var rim_colors := {"bronze": "#aa7448", "silver": "#cad5de"}
 	var tire_colors := {"sport_white": "#dce1db", "slick_yellow": "#e7ca55",
 		"rally_orange": "#e78540", "winter_blue": "#75bad4"}
@@ -124,6 +135,11 @@ func _build_parts() -> void:
 	_paint.clearcoat_enabled = true
 	_paint.clearcoat = 0.58
 	_paint.vertex_color_use_as_albedo = true
+	_detail_paint = _paint.duplicate()
+	_detail_paint.vertex_color_use_as_albedo = false
+	_detail_paint.clearcoat_roughness = 0.14
+	_detail_paint.roughness = 0.25
+	_detail_paint.clearcoat = 0.87
 	_trim = _finish(Color("#242934"), 0.35, 0.43)
 	_rear_wing = Node3D.new()
 	_rear_wing.name = "InstalledWing"
@@ -169,7 +185,7 @@ func _load_model(id: String) -> void:
 	_attach_socket(_front_lip, main_shell, "socket_front_splitter")
 	_lod = 0
 	_build_street_car(id)
-	_build_high_car(id)
+	_clear_high_visuals()
 	_apply_style()
 
 
@@ -191,13 +207,31 @@ func _build_street_car(id: String) -> void:
 			_street_wheels.append(_mesh_piece(_spindles[index], "LowPoly_" + key, _street_meshes[key]))
 
 
-func _build_high_car(id: String) -> void:
+func set_cockpit_view(active: bool) -> void:
+	_cockpit_view = active
+	_apply_style()
+
+
+func _clear_high_visuals() -> void:
+	if _detail_root != null:
+		_remove_model(_detail_root)
+		_detail_root = null
+	_tail_lens = null
+	for piece in _detail_hardware:
+		_remove_model(piece)
+	_detail_hardware.clear()
 	if _high_body != null:
 		_remove_model(_high_body)
 		_high_body = null
 	for piece in _high_hardware:
 		_remove_model(piece)
 	_high_hardware.clear()
+
+
+func _build_high_car(id: String) -> void:
+	if id != "strata":
+		return
+	_high_meshes = SCENERY.load_meshes(SCENERY.HIGH_VEHICLES)
 	if not _high_meshes.has(id):
 		return
 	_high_body = _mesh_piece(self, "HighPoly_" + id, _high_meshes[id])
@@ -219,23 +253,64 @@ func _mesh_piece(parent: Node3D, label: String, mesh: Mesh) -> MeshInstance3D:
 	return item
 
 
+func _load_detail() -> void:
+	var pieces := SCENERY.load_meshes("%s/detail/%s.glb" % [MODEL_ROOT, _model_id])
+	if not pieces.has("body"):
+		return
+	_detail_root = Node3D.new()
+	_detail_root.name = "DetailedExterior"
+	_shell.add_child(_detail_root)
+	for key in ["body", "cabin", "tail_lenses"]:
+		var piece := _mesh_piece(_detail_root, key, pieces[key])
+		piece.layers = EXTERIOR_MASK
+		for surface in range(piece.mesh.get_surface_count()):
+			var finish := piece.mesh.surface_get_material(surface)
+			if finish.resource_name.begins_with("Exterior clearcoat"):
+				piece.set_surface_override_material(surface, _detail_paint)
+			elif key == "tail_lenses" and finish is StandardMaterial3D:
+				_tail_lens = finish.duplicate()
+				piece.set_surface_override_material(surface, _tail_lens)
+	for index in range(CORNERS.size()):
+		var corner: String = CORNERS[index]
+		_detail_hardware.append(_detail_piece(_spindles[index], "wheel_" + corner, pieces))
+		_detail_hardware.append(_detail_piece(_hubs[index], "brake_" + corner, pieces))
+	_build_high_car(_model_id)
+
+
+func _detail_piece(parent: Node3D, key: String, pieces: Dictionary[String, Mesh]) -> MeshInstance3D:
+	var piece := _mesh_piece(parent, key, pieces[key])
+	piece.rotation.y = PI
+	return piece
+
+
 func _apply_style() -> void:
-	var use_street: bool = _street_body != null and _preferences.values.world_style == 1 \
-		and not _custom_paint
-	var use_high: bool = _high_body != null and _preferences.values.world_style == 2 and _lod == 0 \
-		and not _custom_paint
+	var style: int = _preferences.values.world_style
+	var use_street := _street_body != null and style == 1 \
+		and not (_custom_paint or _custom_body or _cockpit_view)
+	var close_detail := style == 2 and _lod == 0 and not _cockpit_view
+	if close_detail and _detail_root == null:
+		_load_detail()
+	var use_high := _high_body != null and close_detail \
+		and not (_custom_paint or _custom_body or _custom_wheels)
+	var use_detail := _detail_root != null and close_detail and not use_high
 	for index in range(_levels.size()):
-		_levels[index].visible = index == _lod and not (use_street or use_high)
+		_levels[index].visible = index == _lod and not (use_street or use_high or use_detail)
 	if _street_body != null:
 		_street_body.visible = use_street
 	if _high_body != null:
 		_high_body.visible = use_high
+	if _detail_root != null:
+		_detail_root.visible = use_detail
+	var alternate_wheels := _street_wheels.size() == CORNERS.size() and use_street \
+		and not _custom_wheels
+	var supplied_wheels := _high_hardware.size() == 2 * CORNERS.size() and use_high
+	var detailed_wheels := use_detail and not _custom_wheels
 	for piece in _high_hardware:
-		piece.visible = use_high and _high_hardware.size() == 2 * CORNERS.size()
-	var alternate_wheels := _street_wheels.size() == CORNERS.size() and use_street
-	var detailed_wheels := _high_hardware.size() == 2 * CORNERS.size() and use_high
-	for index in range(_wheel_meshes.size()):
-		_wheel_meshes[index].visible = not (alternate_wheels or detailed_wheels)
+		piece.visible = supplied_wheels
+	for piece in _detail_hardware:
+		piece.visible = detailed_wheels
+	for piece in _wheel_meshes:
+		piece.visible = not (alternate_wheels or supplied_wheels or detailed_wheels)
 	for wheel in _street_wheels:
 		wheel.visible = alternate_wheels
 

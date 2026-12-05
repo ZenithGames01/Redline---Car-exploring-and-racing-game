@@ -18,7 +18,12 @@ func _run() -> void:
 	_car = _coast.car
 	await _ticks(90)
 	var sites: Array[Dictionary] = _coast.route.sites
-	_check("Explore Cinder Coast entry opens at Harbor Garage", _car.position.z > 20.0)
+	var city = _coast.land.city
+	_check("Explore opens on the North Beach Quarter street",
+		_car.position.distance_to(city.district_spawns[0].origin) < 2.0
+		and city.district_at(_car.position) == city.district_entries()[0].name)
+	_check("Harbor Garage remains a working departure for the mountain drive", _coast.travel_to(0))
+	await _ticks(90)
 	_check("Summit fast travel is locked before discovery", not _coast.travel_to(4))
 	_check("Harbor street detail streams in near the player", _coast.land.visible_detail_count() > 0)
 	_check("Mountain road remains open and above terrain from coast to summit", _check_road_support())
@@ -116,7 +121,8 @@ func _drive_to_summit(goal: Vector3) -> void:
 		max_height > 129.0 and _car.position.distance_to(goal) < 17.0
 	)
 	_check("Drive unlocks every garage and collects both roadside markers",
-		_coast.progress.discovered.size() == 5)
+		["harbor", "wharf", "ridge", "switchback", "summit"].all(func(id: String) -> bool:
+			return _coast.progress.discovered.has(id)))
 	_check("Driving reveals map cells along the pass", _coast.progress.visited.size() >= 13)
 	_check("Coast foliage streams in near the summit", _coast.land.visible_detail_count() > 0)
 
