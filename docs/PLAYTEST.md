@@ -10,3 +10,13 @@ Record the commit, OS, CPU and GPU, resolution, quality preset, controller, diff
 - Log frame time and check for hitches at known streaming boundaries. Run the AI soak when the event phase supports it.
 
 Mark unavailable feature checks as unrun. Rank confirmed issues by player impact. Fix and retest up to the five highest-priority issues before moving to the next phase. Report when fewer than ten issues were found.
+
+## Joined city map
+
+The repeatable check enters free roam from the title screen, parks the player car at each new garage, toggles world style, drives the three connecting roads using throttle, opens both map scales and reloads discovery data. Run on either the supplied or original edition.
+
+```sh
+godot --headless --path game --disable-render-loop --fixed-fps 120 --script "$PWD/tests/city_map_checks.gd"
+```
+
+During the remake, probes found buried road surfaces on uneven terrain, a bridge crossing a building, and a bridge entry interfering with the Harbor circuit. Street triangles now follow the terrain triangles and the bridges meet clear streets. Third-person captures exposed a garage sign blocking the camera and steep urban road grades. The garage signs moved forward, and Port Meridian filters local height spikes before constructing the roadbed.

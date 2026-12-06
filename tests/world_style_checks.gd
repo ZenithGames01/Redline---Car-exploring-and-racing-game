@@ -39,6 +39,14 @@ func _run() -> void:
 				return meshes.has(models[id])))
 	_check("Cinder Coast starts in Low Poly", scene.enabled)
 	prefs.change("world_style", 0)
+	var road_tiles: Array[Node3D] = []
+	for item: Node3D in scene._low_poly:
+		if item.has_meta("highway_deck"):
+			road_tiles.append(item)
+	if ResourceLoader.exists("res://assets/low_poly_supplied/highways.glb", "PackedScene"):
+		_check("Supplied highway tiles are present and hide in Standard",
+			road_tiles.size() >= 50 and road_tiles.all(func(item: Node3D) -> bool:
+				return not item.visible))
 	var original := _road(coast)
 	var car: RedlineCar = coast.car
 	var position := car.position
@@ -54,6 +62,9 @@ func _run() -> void:
 	selector.item_selected.emit(1)
 	_check("Low Poly applies live from pause and keeps the current car and camera",
 		scene.enabled and car.position == position and coast.camera == camera and paused)
+	if not road_tiles.is_empty():
+		_check("Low Poly restores all supplied highway tiles",
+			road_tiles.all(func(item: Node3D) -> bool: return item.visible))
 	if not models.is_empty():
 		var low: Array = scene._low_poly
 		var standard: Array = scene._standard
@@ -90,6 +101,7 @@ func _run() -> void:
 		await _test_cars(coast, prefs)
 	if ResourceLoader.exists("res://assets/high_poly_supplied/vehicles.glb", "PackedScene"):
 		_test_high_car(coast, prefs)
+	_test_factory_detail(coast, prefs)
 	await _test_track(prefs)
 	print("World style checks finished with %d failure(s)" % _fails)
 	quit(int(_fails > 0))
@@ -194,6 +206,29 @@ func _test_high_car(coast: Node3D, prefs: Node) -> void:
 	_check("High Poly preference is persisted", prefs.values.world_style == 2)
 	prefs.change("world_style", 1)
 	_check("Low Poly hides the detailed car", not visual._high_body.visible)
+
+
+func _test_factory_detail(coast: Node3D, prefs: Node) -> void:
+	var car: RedlineCar = coast.car
+	var visual := car.get_node("Visual")
+	var garage := root.get_node("GarageState")
+	var count := 0
+	prefs.change("world_style", 2)
+	for id: String in CarCatalog.CAR_IDS:
+		car.apply_build(garage.catalog.stats_for(id, {"Paint": "paint_mint"}))
+		count += int(visual._detail_root != null and visual._detail_root.visible
+			and visual._detail_hardware.size() == 8
+			and visual._detail_paint.albedo_color == Color("#5edbb4"))
+	_check("All seven factory cars have detailed hardware and retain paint in High Poly",
+		count == CarCatalog.CAR_IDS.size())
+	prefs.change("world_style", 1)
+	car.apply_build(garage.catalog.stats_for("ignition", {"Tires": "tire_slick"}))
+	_check("Low Poly keeps the fitted tire visuals",
+		visual._wheel_meshes[0].visible and visual._tire_marks.albedo_color == Color("#e7ca55"))
+	coast.camera.set_mode(coast.camera.COCKPIT_VIEW)
+	_check("Cockpit keeps the visible hood when an exterior swap is available",
+		visual._levels[visual._lod].visible)
+	coast.camera.set_mode(coast.camera.THIRD_PERSON)
 
 
 func _frames(count: int) -> void:

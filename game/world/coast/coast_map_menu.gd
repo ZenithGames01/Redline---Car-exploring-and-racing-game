@@ -7,6 +7,7 @@ const MAP := preload("res://world/coast/coast_map.gd")
 var drive: Node3D
 var _board: Control
 var _buttons: Array[Button] = []
+var _scale_button: Button
 var _resume: Button
 var _count: Label
 
@@ -30,9 +31,14 @@ func setup(session: Node3D) -> void:
 	var map_side := VBoxContainer.new()
 	map_side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columns.add_child(map_side)
-	_label(map_side, "CINDER COAST  /  MAP", 25)
+	var title := HBoxContainer.new()
+	map_side.add_child(title)
+	var heading := _label(title, "CINDER COAST", 25)
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_scale_button = _button(title, "Region map", _switch_scale)
 	_board = MAP.new()
 	_board.drive = drive
+	_board.clip_contents = true
 	_board.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	map_side.add_child(_board)
 
@@ -42,18 +48,23 @@ func setup(session: Node3D) -> void:
 	columns.add_child(travel)
 	_label(travel, "FAST TRAVEL", 22)
 	_count = _label(travel, "", 15)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	travel.add_child(scroll)
+	var garages := VBoxContainer.new()
+	garages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(garages)
 	for index in range(drive.route.sites.size()):
 		var site: Dictionary = drive.route.sites[index]
 		if not site["garage"]:
 			continue
-		var shortcut := _button(travel, site["name"], _travel.bind(index))
+		var shortcut := _button(garages, site["name"], _travel.bind(index))
 		shortcut.set_meta("site", site["id"])
 		_buttons.append(shortcut)
 
 	_label(travel, "Drive to a garage to unlock it.", 15)
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	travel.add_child(spacer)
 	_button(travel, "Return to Garage / Part Lab", _return_to_garage)
 	_resume = _button(travel, "Back to drive", func() -> void: closed.emit())
 	hide()
@@ -68,6 +79,12 @@ func present() -> void:
 	_board.queue_redraw()
 	show()
 	_resume.grab_focus()
+
+
+func _switch_scale() -> void:
+	_board.street_view = not _board.street_view
+	_scale_button.text = "Region map" if _board.street_view else "Street map"
+	_board.queue_redraw()
 
 
 func _travel(index: int) -> void:

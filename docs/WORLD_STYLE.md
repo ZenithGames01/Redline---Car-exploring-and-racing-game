@@ -43,7 +43,9 @@ The private preview archives include these files. Keep the supplied and converte
 
 **Settings → Display → World style → High Poly** turns on a Harbor City art pass with multi-pane windows, stone and metal surfaces, rooftop equipment, covered entrances, and lit windows after dusk. It uses the existing roads and building collision. **Low Poly** is the default and uses the optional tree collection in the mountains and Pine Valley.
 
-The private preview uses one supplied detailed track-car exterior for the **Morrow Strata** in High Poly. The car keeps its original handling, and the supplied wheels and brake meshes follow the existing suspension. The original paintable body appears with custom paint or lightweight body panels and at longer distances. Other cars retain their original bodies.
+High Poly includes close-range Blender detail meshes for all seven cars. They have smoothed bodywork, layered lamps and grilles, detailed tires and forged wheels, brake rotors and calipers, and paint with a clearcoat. The Coast uses a textured asphalt shader with wet and snowy variations and a cloud sky. The garage adds softbox reflections. Existing physics and car tuning apply in each style. At distance, High Poly uses the existing lighter meshes. The base cockpit and hood are used in the cockpit camera.
+
+The private preview also uses the supplied track exterior for a stock Morrow Strata. Fitting custom paint, body or wheel parts shows the original detailed Strata so the installed parts remain visible.
 
 To rebuild the private packs, extract the tree and car textures and pass them with the source models to Blender.
 
@@ -59,3 +61,32 @@ godot --headless --path game --editor --import
 ```
 
 The exporter selects twelve upright trees and the complete track-car exterior, including separate wheels and brakes. The detailed Harbor buildings are original REDLINE geometry and shaders.
+
+## Supplied highway deck
+
+The private Low Poly build uses two deck variants from the supplied road pack along Old Highway Loop. The importer keeps the flat road surfaces and their atlas markings. The procedural asphalt supplies collision across the loop, and the guardrails keep the approach open.
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  --python tools/blender/import_roads.py -- \
+  /path/to/Models "/path/to/Textures/Road Colorscheme.png" \
+  game/assets/low_poly_supplied/highways.glb
+```
+
+## Three-district map
+
+Both styles use the same building footprints and road collision. The private preview imports three 2.6 km squares. North Beach Quarter uses the San Francisco tile. Port Meridian uses the northern Hong Kong tile, and Lantern Ridge uses the southern Hong Kong tile. The squares form a fictional continuous coast at metre scale.
+
+| Source tile | Extracted building outlines | Asphalt triangles | Street centerline paths |
+| --- | ---: | ---: | ---: |
+| North Beach Quarter | 9,419 | 18,336 | 1,636 |
+| Port Meridian | 2,533 | 25,371 | 1,666 |
+| Lantern Ridge | 1,435 | 17,448 | 826 |
+
+These counts describe the source-derived data. A building cut by a tile edge can yield multiple outlines. For an additional tile, update the converter's coordinate-to-district table, define its world placement and road connections, and rerun the district checks. Installing the offline Python dependencies is only necessary to rebuild the map data.
+
+```bash
+python tools/world/import_city_tiles.py --output game/assets/map_supplied /path/to/place-*.glb
+```
+
+The three private tiles contain 2,730 street and park trees recovered from the source foliage meshes. The importer checks their positions against roads, water and building outlines. Runtime trees share a small branch-and-canopy mesh and sample the ground at each trunk.

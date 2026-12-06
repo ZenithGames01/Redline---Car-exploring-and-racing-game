@@ -1,7 +1,7 @@
 class_name CoastRoads
 extends RefCounted
 
-const ASPHALT := Color("#323945")
+const ASPHALT := CoastKit.ASPHALT
 const GRAVEL := Color("#7d6857")
 const EDGE := Color("#ddded2")
 const CENTRE := Color("#e6b35d")

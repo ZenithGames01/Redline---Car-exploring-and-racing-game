@@ -20,6 +20,8 @@ var _save_pending := false
 var _sun: DirectionalLight3D
 var _headlights: SpotLight3D
 var _daylight: RefCounted
+var _detail_sky_material := ShaderMaterial.new()
+var _detail_sky: Sky
 var _standard_sky: Sky
 var _stylized_sky: Sky
 var _stylized_material := ShaderMaterial.new()
@@ -34,6 +36,12 @@ func _ready() -> void:
 	car.collision_mask |= 4
 	progress.load_from()
 	land.build(route)
+	if not get_tree().root.has_meta(&"story_mode"):
+		_last_garage = CoastRoute.SITES.size()
+		var first := spawn_pose()
+		car.transform = first
+		car.reset_at(first)
+		camera.snap()
 	land.stream_at(car.position)
 	for index in range(4):
 		var driver := CoastTraffic.new()
@@ -57,8 +65,8 @@ func _ready() -> void:
 	car.add_child(_headlights)
 	weather = WEATHER.new()
 	add_child(weather)
-	weather.configure(self)
 	_configure_sky()
+	weather.configure(self)
 	Preferences.changed.connect(_refresh_sky)
 	_set_clock()
 	weather.refresh()
@@ -154,7 +162,9 @@ func _arrive(index: int) -> void:
 
 
 func _update_progress() -> void:
-	district = CoastRoute.district_at(car.position.z)
+	district = land.city.district_at(car.position)
+	if district.is_empty():
+		district = CoastRoute.district_at(car.position.z)
 	if car.position.y < -4.0 or car.position.y > 240.0:
 		return
 	if progress.explore(car.position):
@@ -194,11 +204,20 @@ func _set_clock() -> void:
 	var environment: Environment = $WorldEnvironment.environment
 	var style: int = Preferences.values.world_style
 	if style != _last_sky_style:
-		environment.sky = _stylized_sky if style == 1 else _standard_sky
+		var skies := [_standard_sky, _stylized_sky, _detail_sky]
+		environment.sky = skies[style]
+		environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if style == 2 \
+			else Environment.REFLECTION_SOURCE_BG
 		_last_sky_style = style
 	_daylight.apply(clock_hour, _sun, environment, _standard_sky.sky_material)
 	if style == 1:
 		_stylized_light(environment)
+	elif style == 2:
+		var daylight := smoothstep(0.06, 1.1, _sun.light_energy)
+		_detail_sky_material.set_shader_parameter("daylight", daylight)
+		_detail_sky_material.set_shader_parameter("horizon", _standard_sky.sky_material.sky_horizon_color)
+		_detail_sky_material.set_shader_parameter("zenith", _standard_sky.sky_material.sky_top_color)
+		environment.ambient_light_energy *= 0.76
 	_headlights.light_energy = lerpf(6.4, 0.0, smoothstep(0.08, 0.75, _sun.light_energy))
 	_headlights.visible = _headlights.light_energy > 0.01
 	var night := _sun.light_energy < 0.55
@@ -211,6 +230,11 @@ func _configure_sky() -> void:
 	var world := $WorldEnvironment as WorldEnvironment
 	world.environment = world.environment.duplicate(true)
 	_standard_sky = world.environment.sky
+	_detail_sky = Sky.new()
+	_detail_sky.radiance_size = Sky.RADIANCE_SIZE_128
+	_detail_sky.process_mode = Sky.PROCESS_MODE_REALTIME
+	_detail_sky_material.shader = preload("res://world/coast/high_detail_sky.gdshader")
+	_detail_sky.sky_material = _detail_sky_material
 	_stylized_sky = Sky.new()
 	_stylized_sky.radiance_size = Sky.RADIANCE_SIZE_64
 	_stylized_sky.process_mode = Sky.PROCESS_MODE_REALTIME

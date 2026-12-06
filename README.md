@@ -18,9 +18,9 @@ Press **F6** to run the open scene or **F5** to run the project. You can also ru
 
 ## Explore Cinder Coast
 
-Choose **Explore Cinder Coast** on the title screen or in **Garage / Part Lab** to take your current build out of Harbor Garage. Follow the amber center line toward **Switchback Pass**. Drive close to signs to register the two roadside markers and unlock the mountain garages.
+Choose **Explore Cinder Coast** on the title screen or in **Garage / Part Lab** to start on a street in **North Beach Quarter**. Follow the bridges to **Port Meridian** and **Lantern Ridge**. The breakwater crossing connects the new districts to the original Harbor Garage, mountain pass and race routes. The story still starts at the inherited garage.
 
-Press **M** or **Back / View** for the map. Roads appear as you explore. Select a discovered garage to fast travel, or press **T** to reset at your last garage. Discovery and explored map cells save separately from your car build. From the command line, use `-- --cinder-coast` to launch free roam.
+Press **M** or **Back / View** for the street map. Choose **Region map** to see the district connections. Street lines brighten as you explore. Select a discovered garage to fast travel, or press **T** to reset at your last garage. Discovery and explored map cells save separately from your car build. From the command line, use `-- --cinder-coast` to launch free roam.
 
 ## Play the story
 
@@ -66,7 +66,7 @@ Run `godot --path game -- --test-track` to start directly on the track. The same
 
 Press **P** or **D-pad Left** while driving to freeze the scene. Use **WASD** and **Q/E** to move, and hold the right mouse button to look around. On a gamepad, look with the right stick and hold **RB / R1** to move with the left stick and triggers. Adjust the lens, focus, blur, color, weather, and time of day, then choose **Save PNG** or **Open photo folder**.
 
-REDLINE starts in **Low Poly** on a fresh profile. Switch styles any time in **Settings → Display → World style**. **High Poly** gives Harbor City detailed architecture, and the private preview adds a detailed Morrow Strata exterior. The supplied-model preview includes four alternate car bodies, traffic and parked vehicles, 20 Harbor City houses, skyline buildings, industrial structures, street props, and twelve new tree variants. The setting saves automatically and takes effect during a paused drive.
+REDLINE starts in **Low Poly** on a fresh profile. Switch styles any time in **Settings → Display → World style**. **High Poly** adds detailed factory car meshes, showroom reflections, weather-responsive asphalt, and the Harbor City architecture pass. The private preview also includes a supplied stock Strata exterior. The supplied-model preview includes four alternate car bodies, traffic and parked vehicles, 20 Harbor City houses, skyline buildings, industrial structures, street props, and twelve new tree variants. The setting saves automatically and takes effect during a paused drive.
 
 Open **Settings** from the title or pause menu for five mixer channels, graphics presets, free-roam weather, key remapping, and accessibility controls. One-handed driving uses the arrow keys, **Shift** for the handbrake, and **Shift + Down** for reverse. Start the Test Track for the driving guide, or replay it from the pause menu.
 

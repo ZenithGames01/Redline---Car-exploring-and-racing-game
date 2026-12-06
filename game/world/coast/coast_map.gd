@@ -1,88 +1,135 @@
 extends Control
 
-const MAP_X := Vector2(-165.0, 950.0)
-const MAP_Z := Vector2(-3745.0, 100.0)
-const ROAD := Color("#d5b58a")
-const CITY := Color("#8b9ba4")
-const ACCENT := Color("#ff8968")
-const FOUND := Color("#83d4cc")
+const LEGACY_REGION := Rect2(-165, -3745, 1115, 3845)
+const ROAD := Color("#ebc18d")
+const STREET := Color("#b1c0bf")
+const ACCENT := Color("#ed9779")
+const FOUND := Color("#8cd6c7")
 
 var drive: Node3D
+var street_view := true
+var _view := Rect2()
+var _scale := 1.0
+var _occupied: Array[Rect2] = []
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color("#151f2c"))
-	if drive == null or size.x <= 40.0 or size.y <= 28.0:
+	draw_rect(Rect2(Vector2.ZERO, size), Color("#18262e"))
+	if drive == null or size.x <= 40.0 or size.y <= 40.0:
 		return
+	var car_at := Vector2(drive.car.position.x, drive.car.position.z)
+	var city: Node3D = drive.land.city
+	var bounds: Rect2 = city.map_bounds().merge(LEGACY_REGION)
+	var extent := bounds.size + Vector2(240, 240)
+	if street_view:
+		extent = Vector2(610, 610)
+	_scale = minf(size.x / extent.x, size.y / extent.y)
+	_view.size = size / _scale
+	_view.position = (car_at if street_view else bounds.get_center()) - _view.size * 0.5
+	_occupied.clear()
+	_draw_streets(city)
+	_draw_legacy_roads()
+	if not street_view:
+		for site: Dictionary in city.district_entries():
+			var anchor := _map3(site.position)
+			_label(site.name, anchor, Color("#f4e4c5"), true)
+	_draw_sites()
+	_draw_car(car_at)
+	_draw_scale()
+
+
+func _draw_streets(city: Node3D) -> void:
+	var explored: Dictionary = drive.progress.visited
+	var first := Vector2i((_view.position / CoastRoute.GRID).floor())
+	var last := Vector2i((_view.end / CoastRoute.GRID).floor())
+	# Keep street vertices in metres. Godot applies one common transform to every batch.
+	draw_set_transform(-_view.position * _scale, 0.0, Vector2.ONE * _scale)
+	for x in range(first.x, last.x + 1):
+		for z in range(first.y, last.y + 1):
+			var cell := Vector2i(x, z)
+			var known := explored.has(CoastRoute.cell_id(cell))
+			var origin := Vector2(cell) * CoastRoute.GRID
+			if known:
+				draw_rect(Rect2(origin, Vector2.ONE * CoastRoute.GRID), Color("#304348"))
+			var lines: PackedVector2Array = city.map_lines.get(cell, PackedVector2Array())
+			if not lines.is_empty():
+				var tint := STREET if known else Color("#435960")
+				draw_multiline(lines, tint, (1.5 if street_view else 0.8) / _scale, false)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_legacy_roads() -> void:
 	var points: PackedVector3Array = drive.route.points
 	var explored: Dictionary = drive.progress.visited
-	_draw_grid(explored)
 	for index in range(points.size() - 1):
-		var cell := CoastRoute.cell_id(CoastRoute.cell(points[index]))
-		if explored.has(cell):
-			draw_line(_map(points[index]), _map(points[index + 1]), ROAD, 3.0, true)
+		var a := Vector2(points[index].x, points[index].z)
+		if _view.grow(8).has_point(a):
+			var known := explored.has(CoastRoute.cell_id(CoastRoute.cell(points[index])))
+			draw_line(_map(a), _map3(points[index + 1]),
+				ROAD if known else Color("#81755f"), 2.0, true)
 	var low := CoastRoute.LOOP_SOUTHWEST
 	var high := CoastRoute.LOOP_NORTHEAST
-	var loop := [low, Vector2(low.x, high.y), high, Vector2(high.x, low.y), low]
+	var loop := PackedVector2Array([low, Vector2(low.x, high.y), high, Vector2(high.x, low.y), low])
 	for index in range(loop.size() - 1):
-		var a: Vector2 = loop[index]
-		var b: Vector2 = loop[index + 1]
-		_reveal_line(Vector3(a.x, 0, a.y), Vector3(b.x, 0, b.y), explored)
-	_draw_city(explored)
+		draw_line(_map(loop[index]), _map(loop[index + 1]), ROAD, 1.6, true)
+	for x: float in [-96, 96]:
+		draw_line(_map(Vector2(x, 59)), _map(Vector2(x, -350)), STREET, 1.3, true)
+	for z: float in [50, -48, -146, -244, -338]:
+		draw_line(_map(Vector2(-96, z)), _map(Vector2(96, z)), STREET, 1.3, true)
+
+
+func _draw_sites() -> void:
 	for site: Dictionary in drive.route.sites:
-		if drive.progress.discovered.has(site["id"]):
-			var mark := _map(site["position"])
-			var label: String = site["name"]
-			var font := ThemeDB.fallback_font
-			var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-			var label_x := mark.x + 10.0
-			if label_x + width > size.x - 5.0:
-				label_x = mark.x - width - 10.0
-			draw_circle(mark, 4.8, FOUND if site["garage"] else ACCENT)
-			draw_string(font, Vector2(label_x, mark.y + 4.0), label,
-				HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#eeece7"))
-	var location := _map(drive.car.position)
-	if Rect2(Vector2.ZERO, size).has_point(location):
-		var facing: Vector3 = -drive.car.global_basis.z
-		var heading := Vector2(facing.x, facing.z).normalized()
-		var across := Vector2(-heading.y, heading.x)
-		draw_colored_polygon(PackedVector2Array([
-			location + heading * 9, location - heading * 5 + across * 4.5,
-			location - heading * 5 - across * 4.5,
-		]), Color("#fff3df"))
+		if not drive.progress.discovered.has(site.id):
+			continue
+		var pt := _map3(site.position)
+		if not Rect2(Vector2.ZERO, size).has_point(pt):
+			continue
+		draw_circle(pt, 3.8, FOUND if site.garage else ACCENT)
+		_label(site.name, pt, Color("#ede9df"), false)
 
 
-func _draw_grid(explored: Dictionary) -> void:
-	for column in range(-2, 8):
-		for row in range(-30, 1):
-			var corner := Vector3(column * CoastRoute.GRID, 0, (row + 1) * CoastRoute.GRID)
-			var start := _map(corner)
-			var end := _map(corner + Vector3(CoastRoute.GRID, 0, -CoastRoute.GRID))
-			var region := Rect2(start, end - start).abs().intersection(Rect2(Vector2.ZERO, size))
-			if not region.has_area():
-				continue
-			var key := CoastRoute.cell_id(Vector2i(column, row))
-			var tint := Color("#2a3947") if explored.has(key) else Color("#1c2734")
-			draw_rect(region, tint)
-			draw_rect(region, Color("#3d4957"), false, 1.0)
+func _label(value: String, at: Vector2, tint: Color, district: bool) -> void:
+	var font := ThemeDB.fallback_font
+	var font_size := 14 if district else 12
+	var width := font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var offset := Vector2(-width * 0.5, -14) if district else Vector2(8, -5)
+	var x := clampf(at.x + offset.x, 3.0, maxf(3, size.x - width - 3))
+	var box := Rect2(x, clampf(at.y + offset.y - font_size, 3, size.y - 20), width, font_size + 3)
+	for previous in _occupied:
+		if previous.intersects(box.grow(2.0)):
+			return
+	_occupied.append(box)
+	var baseline := box.position + Vector2.DOWN * font_size
+	draw_string_outline(font, baseline, value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size,
+		3, Color("#18262e"))
+	draw_string(font, baseline, value, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, tint)
 
 
-func _draw_city(explored: Dictionary) -> void:
-	for x in [-96, 96]:
-		_reveal_line(Vector3(x, 0, 59), Vector3(x, 0, -350), explored)
-	for z in [50, -48, -146, -244, -338]:
-		_reveal_line(Vector3(-96, 0, z), Vector3(96, 0, z), explored)
+func _draw_car(car_at: Vector2) -> void:
+	var pt := _map(car_at)
+	var facing: Vector3 = -drive.car.global_basis.z
+	var heading := Vector2(facing.x, facing.z).normalized()
+	var across := Vector2(-heading.y, heading.x)
+	draw_circle(pt, 8.5, Color("#203336"))
+	draw_colored_polygon(PackedVector2Array([pt + heading * 9, pt - heading * 5 + across * 5,
+		pt - heading * 3, pt - heading * 5 - across * 5]), Color("#fff2d9"))
 
 
-func _reveal_line(start: Vector3, end: Vector3, explored: Dictionary) -> void:
-	for index in range(20):
-		var a := start.lerp(end, index / 20.0)
-		var b := start.lerp(end, (index + 1) / 20.0)
-		if explored.has(CoastRoute.cell_id(CoastRoute.cell(a))):
-			draw_line(_map(a), _map(b), CITY, 1.7, true)
+func _draw_scale() -> void:
+	var metres := 100 if street_view else 1000
+	var at := Vector2(12, size.y - 12)
+	var end := at + Vector2.RIGHT * metres * _scale
+	draw_line(at, end, STREET, 2.0)
+	draw_line(at, at + Vector2.UP * 5, STREET, 1.0)
+	draw_line(end, end + Vector2.UP * 5, STREET, 1.0)
+	draw_string(ThemeDB.fallback_font, at + Vector2.UP * 7, "100 m" if street_view else "1 km",
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 12, STREET)
 
 
-func _map(point: Vector3) -> Vector2:
-	var normalized := Vector2(inverse_lerp(MAP_X.x, MAP_X.y, point.x),
-		inverse_lerp(MAP_Z.x, MAP_Z.y, point.z))
-	return Vector2(20, 14) + normalized * (size - Vector2(40, 28))
+func _map3(point: Vector3) -> Vector2:
+	return _map(Vector2(point.x, point.z))
+
+
+func _map(point: Vector2) -> Vector2:
+	return (point - _view.position) * _scale

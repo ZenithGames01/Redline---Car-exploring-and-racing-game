@@ -52,3 +52,16 @@ The cargo gantry and street lamp are Blender meshes at meter scale. Their editab
     blender -b --factory-startup --disable-autoexec --python-exit-code 1 --python tools/blender/build_harbor_props.py
 
 The main pass uses smooth spline road strips with joined markings and solid rail segments. The same material and geometry helpers build the street grid, slabs, side streets, curbs and the tunnel. Detail cells group windows, lamps, cargo and foliage. The terrain, skyline and all road collision stay loaded when detail cells attach or detach.
+
+## High Poly vehicle detail
+
+The detail exporter creates close-range exterior meshes for all seven cars using their existing body dimensions, collision hulls, and wheel positions. It separates the painted shell, cabin, rear lights, spinning wheels, and suspension-mounted calipers. High Poly uses these meshes for third-person driving and the garage, then uses the normal LODs at longer distances. The original detailed Strata source is saved as `art/blender/strata_detail.blend`.
+
+```sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -t 5 \
+  --python tools/blender/build_detail_cars.py -- --preview-dir build/art-detail
+```
+
+Each detail export has about 61,000–64,000 triangles including its wheels and brakes. Custom paint applies to the clearcoated body, roof, and mirror housings. Custom tires and rims show their fitted geometry and colors.
+
+The city importer in `tools/world/import_city_tiles.py` reconstructs clipped footprints from roof silhouettes, retains source pavement triangles, and samples a 113 × 113 terrain grid per tile. Modelled entrances, street projections and roofs are generated from each outline. Façade bay widths and floor heights use metres, so the windows retain a believable scale around the player car. The source layouts are optional private inputs. See [the district inventory](WORLD_STYLE.md).

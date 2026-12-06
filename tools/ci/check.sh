@@ -44,3 +44,5 @@ XDG_DATA_HOME="$test_data/precision" run_godot --disable-render-loop --fixed-fps
   --script "$repo_root/tests/precision_checks.gd"
 XDG_DATA_HOME="$test_data/precision_low_poly" run_godot --disable-render-loop --fixed-fps 120 \
   --script "$repo_root/tests/precision_checks.gd" -- --low-poly
+XDG_DATA_HOME="$test_data/city" run_godot --disable-render-loop --fixed-fps 120 \
+  --script "$repo_root/tests/city_map_checks.gd"

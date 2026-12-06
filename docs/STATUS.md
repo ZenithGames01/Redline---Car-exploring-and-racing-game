@@ -256,7 +256,23 @@ See [installation and web hosting](INSTALL.md).
 - [x] Add twelve textured tree variants to the Low Poly mountains and Pine Valley.
 - [x] Add a High Poly art pass to 24 Harbor City buildings on the existing streets.
 - [x] Integrate the supplied detailed track car as the Strata's High Poly exterior in private builds.
-- [ ] Add more detailed vehicles and a separate city if suitable source files are available.
+- [x] Add seven original High Poly exteriors and three connected districts in the city remake.
 - [ ] Continue toward photorealistic environment art, materials, and lighting.
 
-The city uses an original visual pass. The available attachments did not contain a separate city model. The Bugatti FBX contained no geometry. The Corvette model and textures, Porsche archive, and 10-Car FBX exceeded the workspace transfer limit.
+The first High Poly preview used an original Harbor City art pass. The later city remake uses three uploaded map tiles. The Bugatti FBX contained no geometry. The Corvette model and textures, Porsche archive, and 10-Car FBX exceeded the workspace transfer limit.
+
+### High Poly vehicle and world refinement
+
+- [x] Add original detailed exteriors and wheel hardware for all seven garage cars.
+- [x] Add reflective studio lighting, changing cloud cover and weather-responsive asphalt.
+- [x] Remove overlapping Old Highway Loop corner surfaces, add missing lane markings, and guard the deck edges while keeping the approach open.
+- [x] Ground Pine Valley trees against the rendered terrain and keep the Low Poly variants batched.
+- [x] Preserve the fitted wheel and body visuals and the visible hood in cockpit view.
+- [ ] Continue bespoke cockpit art and photorealistic world materials across the full map.
+
+
+## Connected city map remake
+
+Free roam opens in North Beach Quarter. Three road crossings link the original campaign coast, North Beach Quarter, Port Meridian and Lantern Ridge. Each new district has a discoverable garage. Both world styles share driving geometry, and the region map preserves player discoveries from earlier saves.
+
+The supplied build uses 13,387 source-derived building outlines and 2,730 mapped tree positions. The public edition generates original districts. Interior modelling, new city traffic routes and an on-device Chromebook benchmark remain open.

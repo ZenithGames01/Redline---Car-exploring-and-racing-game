@@ -22,6 +22,11 @@ package_web() {
 }
 
 package_web Web build/web redline-website.zip
-if [[ -f game/assets/low_poly_supplied/street_vehicles.glb ]]; then
+standalone_source=build/web
+if compgen -G 'game/assets/map_supplied/*.json' >/dev/null ||
+   compgen -G 'game/assets/low_poly_supplied/*.glb' >/dev/null ||
+   compgen -G 'game/assets/high_poly_supplied/*.glb' >/dev/null; then
   package_web "Web Supplied" build/web-supplied redline-website-private.zip
+  standalone_source=build/web-supplied
 fi
+python3 tools/release/standalone_web.py "$standalone_source" "$output/REDLINE-Chromebook.html"

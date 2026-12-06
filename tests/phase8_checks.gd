@@ -26,6 +26,7 @@ func _run() -> void:
 		and _state.profile.notes.size() == 2 and _state.profile.credits == 1700)
 	_story.close()
 	await _check_roads()
+	_check_loop_apron()
 	await _drive_inland()
 	_story.open()
 	if not await _campaign():
@@ -57,6 +58,27 @@ func _check_roads() -> void:
 				if misses < 8:
 					print("Unexpected road support at ", test, " expected ", expected, " got ", hit)
 	_check("Expanded roads have continuous asphalt and gravel collision", misses == 0)
+
+
+func _check_loop_apron() -> void:
+	var space := _coast.get_world_3d().direct_space_state
+	var a := CoastRoute.LOOP_SOUTHWEST
+	var b := CoastRoute.LOOP_NORTHEAST
+	var y := CoastRoute.LOOP_HEIGHT
+	var asphalt := true
+	for corner in [a, b, Vector2(a.x, b.y), Vector2(b.x, a.y)]:
+		for offset in [Vector2.ZERO, Vector2(6.8, 6.8), Vector2(-6.8, -6.8)]:
+			var at := Vector3(corner.x + offset.x, y, corner.y + offset.y)
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(
+				at + Vector3.UP, at - Vector3.UP, 1))
+			asphalt = asphalt and not hit.is_empty() and hit.collider.get_meta("surface", "") == "asphalt"
+	var entry := space.intersect_ray(PhysicsRayQueryParameters3D.create(
+		Vector3(a.x, y + 0.58, a.y + 25), Vector3(a.x, y + 0.58, a.y + 8), 1))
+	var edge := space.intersect_ray(PhysicsRayQueryParameters3D.create(
+		Vector3(b.x + 20, y + 0.58, (a.y + b.y) / 2),
+		Vector3(b.x + 30, y + 0.58, (a.y + b.y) / 2), 1))
+	_check("All four highway corners are paved and the apron rail leaves the entry open",
+		asphalt and entry.is_empty() and not edge.is_empty())
 
 
 func _drive_inland() -> void:
